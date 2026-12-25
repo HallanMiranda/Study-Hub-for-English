@@ -52,20 +52,20 @@ p{margin:0}small{font-size:14px}
   <p id="hint"></p>
   <button id="start" class="go">Começar o jogo</button>
   <button id="sair1">Voltar</button>
-  <details><summary>Regras desta mesa</summary><p>São 7 pedras para cada um, sem monte para comprar. Na primeira rodada, quem tem o 6-6 abre com ele. Depois, abre quem ganhou a rodada anterior. Quem não tem pedra passa automaticamente.</p><p><b>Pontos da batida:</b> simples 1, com carroça 2, lá e lô 3, cruzada 4. Se o jogo trancar, vence quem tem menos pontos na mão (nas duplas, soma da dupla) e leva 1. Empate não pontua. A partida vai até 6.</p></details>
+  <details><summary>Regras desta mesa</summary><p>São 7 pedras para cada um, sem monte para comprar. Na primeira rodada, quem tem o 6-6 abre com ele. Depois, abre quem ganhou a rodada anterior. Quem não tem pedra toca em Passar. Quem tem pedra que serve é obrigado a jogar.</p><p><b>Duplas:</b> jogador 1 com o 3, jogador 2 com o 4. A vez segue 1, 2, 3, 4.</p><p><b>Pontos da batida:</b> simples 1, com carroça 2, lá e lô 3, cruzada 4. Se o jogo trancar, vence quem tem menos pontos na mão (nas duplas, soma da dupla) e leva 1. Empate não pontua. A partida vai até 6.</p></details>
 </main>
 
 <style>
 #game{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:900px;margin:auto}
 #top{display:flex;align-items:center;gap:8px;background:var(--dark);color:#fff;padding:6px 10px}
 #score{flex:1;font-size:15px;font-weight:800;line-height:1.25}#top button{min-height:44px;padding:6px 12px;color:var(--ink);font-size:15px}
-#pl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 8px 0}
+#pl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px 8px 0}
 .pc{background:var(--mesa2);border-radius:10px;padding:5px 8px;font-size:14px;line-height:1.3;text-align:center}
 .pc b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pc.t{background:var(--red);color:#fff}.pc.mate{box-shadow:inset 0 0 0 2px var(--dark)}
+.pc.t{background:var(--red);color:#fff}.pc.a{border-bottom:5px solid var(--dark)}.pc.b{border-bottom:5px solid var(--ivory)}.pc{padding-inline:4px}
 #board{flex:1 1 0;width:100%;min-height:0;padding:6px}
 #st{text-align:center;font-weight:800;padding:4px 10px;min-height:32px}
-#side{display:flex;gap:8px;padding:0 10px 6px;justify-content:center}
+#side{display:flex;gap:8px;padding:0 10px 6px;justify-content:center;min-height:54px}
 #hand{display:grid;grid-template-columns:repeat(7,minmax(0,58px));justify-content:center;gap:5px;background:var(--dark);padding:16px 8px max(14px,env(safe-area-inset-bottom));min-height:112px}
 #hand button{padding:0;min-height:0;background:none;border-radius:8px;transition:transform .15s}
 #hand button.no{opacity:.45}#hand button.yes{transform:translateY(-7px)}#hand button.sel{outline:3px solid var(--mesa)}
@@ -123,8 +123,8 @@ function pass(S0){const S=clone(S0);S.v++;S.w=me;S.last={p:S.turn,t:null};S.pass
   return S}
 function finish(S,p,pts,how){S.phase='end';S.res={p,pts,how};if(p>=0){S.score[teamOf(S,p)]+=pts;S.opener=p}}
 function auto(S,force){ // jogada automática, igual em todos os celulares
-  if(S.phase!=='play')return null;const l=legal(S,S.turn);if(!l.length)return pass(S);
-  if(!S.seats[S.turn].bot&&!force)return null;
+  if(S.phase!=='play')return null;const l=legal(S,S.turn);if(!S.seats[S.turn].bot&&!force)return null;
+  if(!l.length)return pass(S);
   const t=[...l].sort((a,b)=>dbl(b)-dbl(a)||sum([b])-sum([a])||(a<b?-1:1))[0];
   return play(S,S.turn,t,t.includes(S.R)?'R':'L')}
 function valid(S){try{const T=/^[0-6][0-6]$/;return Number.isInteger(S.v)&&typeof S.w==='string'&&['dupla','solo'].includes(S.mode)&&['play','end'].includes(S.phase)&&[0,1,2,3].includes(S.turn)&&Number.isInteger(S.round)&&S.seats.length===4&&S.seats.every(s=>s&&typeof s.name==='string')&&S.hands.length===4&&S.hands.every(h=>h.length<8&&h.every(t=>T.test(t)))&&S.chain.length<29&&S.chain.every(c=>T.test(c[0])&&['C','L','R'].includes(c[1]))&&S.score.length===(S.mode==='dupla'?2:4)&&S.score.every(Number.isInteger)}catch{return false}}
@@ -154,7 +154,7 @@ function drawBoard(){const b=$('board'),r=b.getBoundingClientRect(),asp=r.width/
 $('hero').innerHTML=`<circle cx="180" cy="95" r="150" fill="#e9a400"/><g transform="translate(180 100) scale(44)"><g transform="rotate(-9)">${tile(6,6,0,0,0,1)}${tile(6,4,1.55,0,1,0)}${tile(4,1,3.6,0,1,0)}${tile(6,2,-1.55,0,-1,0)}${tile(2,5,-3.6,0,-1,0)}</g></g>`;
 
 /* ---------- rede ---------- */
-let S=null,net=null,room='',players={},local=false,host=false,order=[],mode='dupla',swap=-1,sel=null,seen=-1,timer=0,slow=0,lastFix=0,hidden=false;
+let S=null,net=null,room='',players={},local=false,host=false,order=[],mode='dupla',swap=-1,sel=null,seen=-1,timer=0,slow=0,lastFix=0,sent='';
 const inClaude=typeof window.claude?.use==='function';
 async function dbNet(code,h){
   const db=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),12000))]);
@@ -196,14 +196,14 @@ function render(){
   const humans=S.seats.flatMap((s,i)=>s.bot?[]:[i]),wait=auto(S);
   let m=local?(S.seats[S.turn].bot||wait?-1:S.turn):seat(),cover=false;
   if(local){if(humans.length===1)m=humans[0];else if(m>=0&&S.phase==='play'&&seen!==S.v)cover=true}
-  const base=m>=0?m:local?humans[0]:0;
-  $('score').innerHTML=S.score.map((x,k)=>`${esc(teamName(k))}: ${x}`).join(S.mode==='dupla'?'<br>':' · ');
-  $('pl').innerHTML=[3,2,1].map(d=>{const p=(base+d)%4;return`<div class="pc ${S.phase==='play'&&S.turn===p?'t':''} ${S.mode==='dupla'&&d===2?'mate':''}"><b>${esc(S.seats[p].name)}</b>${S.hands[p].length} ${S.hands[p].length===1?'pedra':'pedras'}</div>`}).join('');
+    $('score').innerHTML=S.score.map((x,k)=>`${esc(teamName(k))}: ${x}`).join(S.mode==='dupla'?'<br>':' · ');
+  $('pl').innerHTML=[0,1,2,3].map(p=>`<div class="pc ${S.phase==='play'&&S.turn===p?'t':''} ${S.mode==='dupla'?(p%2?'b':'a'):''}"><b>${p+1}. ${p===m&&!local?'Você':esc(S.seats[p].name)}</b>${S.hands[p].length} ${S.hands[p].length===1?'pedra':'pedras'}${S.mode==='dupla'?'<br>Dupla '+(p%2?'B':'A'):''}</div>`).join('');
   drawBoard();
   const nm=p=>p===m&&!local?'Você':S.seats[p].name,l=S.last;
-  $('st').textContent=(l?(nm(l.p)+(l.t?' jogou '+l.t[0]+'-'+l.t[1]:' passou')+'. '):'')+(S.phase==='play'?(S.turn===m&&!wait?'Sua vez!':S.turn===m?'Você não tem pedra.':'Vez de '+S.seats[S.turn].name+'.'):'');
+  $('st').textContent=(l?(nm(l.p)+(l.t?' jogou '+l.t[0]+'-'+l.t[1]:' passou')+'. '):'')+(S.phase==='play'?(S.turn===m&&!cover?(legal(S,m).length?'Sua vez!':'Você não tem pedra. Toque em Passar.'):'Vez de '+S.seats[S.turn].name+'.'):'');
   $('side').innerHTML='';
   const mineTurn=m>=0&&S.turn===m&&S.phase==='play'&&!cover,L=mineTurn?legal(S,m):[];
+  if(mineTurn){$('side').innerHTML=`<button id="passar" class="${L.length?'':'go'}" ${L.length?'disabled':''}>Passar</button>`;$('passar').onclick=()=>{if(!legal(S,m).length)commit(pass(S))}}
   $('hand').innerHTML=m<0||cover?'':S.hands[m].map(t=>`<button data-t="${t}" aria-label="Pedra ${t[0]} ${t[1]}" class="${!mineTurn?'':L.includes(t)?'yes':'no'} ${sel===t?'sel':''}">${upright(t)}</button>`).join('');
   $('hand').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t||!L.includes(t))return;
     const a=t.includes(S.L),b=t.includes(S.R);
@@ -225,10 +225,11 @@ const BOTS=['Robô Zé','Robô Bia','Robô Tião'];
 function lobby(){show('lobby');const boss=local||host;
   $('online').hidden=local;$('names').hidden=!local;$('code').textContent=room;
   $('mD').className=mode==='dupla'?'on':'';$('mS').className=mode==='solo'?'on':'';$('mD').disabled=$('mS').disabled=!boss;
-  if(!local){const ids=Object.keys(players).sort((a,b)=>players[a].at-players[b].at||(a<b?-1:1));order=host?order.filter(i=>players[i]):[];for(const i of ids)if(!order.includes(i))order.push(i);
-    $('seats').innerHTML=[0,1,2,3].map(i=>{const p=players[order[i]];return`<button class="seat ${swap===i?'sel':''}" data-i="${i}" ${boss&&p?'':'disabled'}><b>${p?esc(p.name):'Esperando… (ou robô)'}</b>${mode==='dupla'&&boss?'Dupla '+(i%2?'B':'A'):''}</button>`}).join('');
-    $('hint').textContent=boss?(mode==='dupla'?'Para trocar as duplas, toque em dois nomes.':'')+(order.length>4?' Só os 4 primeiros jogam.':''):'Aguarde: quem criou a sala começa o jogo.'}
-  else{$('seats').innerHTML='';$('hint').textContent='Deixe em branco os lugares que o robô vai jogar.'+(mode==='dupla'?' Duplas: 1 com 3, 2 com 4.':'')}
+  if(!local){const ids=Object.keys(players).sort((a,b)=>players[a].at-players[b].at||(a<b?-1:1));const hs=ids.find(i=>players[i].ord);if(!host&&hs)mode=players[hs].mode;order=(host?order:hs?players[hs].ord:[]).filter(i=>players[i]);for(const i of ids)if(!order.includes(i))order.push(i);
+    if(host&&net&&players[me]){const k=mode+order;if(k!==sent){sent=k;net.player({name:players[me].name,at:players[me].at,ord:order.slice(0,8),mode}).catch(()=>{})}}
+    $('seats').innerHTML=[0,1,2,3].map(i=>{const p=players[order[i]];return`<button class="seat ${swap===i?'sel':''}" data-i="${i}" ${boss&&p?'':'disabled'}><b>${i+1}. ${p?esc(p.name):'Esperando… (ou robô)'}</b>${mode==='dupla'?'Dupla '+(i%2?'B':'A'):''}</button>`}).join('');
+    $('hint').textContent=boss?(mode==='dupla'?'O 1 joga com o 3, e o 2 com o 4. Para trocar, toque em dois nomes.':'')+(order.length>4?' Só os 4 primeiros jogam.':''):'Aguarde: quem criou a sala começa o jogo.'}
+  else{$('seats').innerHTML='';$('hint').textContent='Deixe em branco os lugares que o robô vai jogar.'+(mode==='dupla'?' Duplas: o 1 com o 3, e o 2 com o 4.':'')}
   $('start').hidden=!boss}
 $('seats').onclick=e=>{const i=+e.target.closest('button')?.dataset.i;if(Number.isNaN(i))return;if(swap<0)swap=i;else{if(swap!==i)[order[i],order[swap]]=[order[swap],order[i]];swap=-1}lobby()};
 $('mD').onclick=()=>{mode='dupla';lobby()};$('mS').onclick=()=>{mode='solo';lobby()};
@@ -236,11 +237,11 @@ async function join(code,create){
   const n=myName();if(!n){$('msg').textContent='Escreva seu nome primeiro.';$('nome').focus();return}
   if(!/^[A-Z0-9]{6}$/.test(code)){$('msg').textContent='O código tem 6 letras ou números.';return}
   store.set('nome',n);$('msg').textContent='Conectando…';$('criar').disabled=$('entrar').disabled=true;
-  local=false;S=null;players={};order=[];room=code;host=create||store.get('host')===code;
+  local=false;S=null;players={};order=[];sent='';swap=-1;room=code;host=create||store.get('host')===code;
   const mineRoom=code,live=f=>(...a)=>{if(room===mineRoom&&!local)f(...a)};
   try{
     net=await(inClaude?dbNet:webNet)(code,{state:live(receive),
-      player:live((id,p)=>{if(!/^[A-Z0-9]{10}$/.test(id)||typeof p?.name!=='string')return;players[id]={name:p.name.slice(0,12),at:+p.at||0};if(!S)lobby()}),
+      player:live((id,p)=>{if(!/^[A-Z0-9]{10}$/.test(id)||typeof p?.name!=='string')return;players[id]={name:p.name.slice(0,12),at:+p.at||0};if(Array.isArray(p.ord)){players[id].ord=p.ord.filter(x=>typeof x==='string').slice(0,8);players[id].mode=p.mode==='solo'?'solo':'dupla'}if(!S)lobby()}),
       status:live(ok=>{$('net').textContent=ok?'Conectado':'Conectando…';if(S&&!ok)$('st').textContent='Sem conexão, tentando de novo…'})});
     const at=store.get('at-'+code)||Date.now();store.set('at-'+code,at);
     await net.player({name:n,at});players[me]={name:n,at};if(create)store.set('host',code);store.set('room',code);

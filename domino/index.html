@@ -49,6 +49,7 @@ p{margin:0}small{font-size:14px}
   <div id="names" hidden></div>
   <div class="row"><button id="mD">Em duplas</button><button id="mS">Cada um por si</button></div>
   <div id="seats"></div>
+  <button id="tirar" hidden></button>
   <p id="hint"></p>
   <button id="start" class="go">Começar o jogo</button>
   <button id="sair1">Voltar</button>
@@ -154,7 +155,7 @@ function drawBoard(){const b=$('board'),r=b.getBoundingClientRect(),asp=r.width/
 $('hero').innerHTML=`<circle cx="180" cy="95" r="150" fill="#e9a400"/><g transform="translate(180 100) scale(44)"><g transform="rotate(-9)">${tile(6,6,0,0,0,1)}${tile(6,4,1.55,0,1,0)}${tile(4,1,3.6,0,1,0)}${tile(6,2,-1.55,0,-1,0)}${tile(2,5,-3.6,0,-1,0)}</g></g>`;
 
 /* ---------- rede ---------- */
-let S=null,net=null,room='',players={},local=false,host=false,order=[],mode='dupla',swap=-1,sel=null,seen=-1,timer=0,slow=0,lastFix=0,sent='';
+let S=null,net=null,room='',players={},local=false,host=false,order=[],mode='dupla',swap=-1,sel=null,seen=-1,timer=0,slow=0,lastFix=0,sent='',renome=false,vez='',gone={};
 const inClaude=typeof window.claude?.use==='function';
 async function dbNet(code,h){
   const db=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),12000))]);
@@ -163,7 +164,7 @@ async function dbNet(code,h){
   const un=[ps.onSnapshot(q=>q.docs.forEach(d=>{try{h.player(d.id,JSON.parse(d.data().j))}catch{}}),()=>h.status(false)),
             st.onSnapshot(d=>{h.status(true);if(d.exists)try{h.state(JSON.parse(d.data().j))}catch{}},()=>h.status(false))];
   const put=async o=>{next=o;if(busy)return;busy=true;while(next){const x=next;next=null;try{await st.set({j:JSON.stringify(x)})}catch{h.status(false);if(!next){await new Promise(r=>setTimeout(r,2000));if(S===x)next=x}}}busy=false};
-  return{state:put,async player(o){try{await ps.doc(me).set({j:JSON.stringify(o)})}catch{throw Error('Sua conta pode ver, mas não jogar. Peça ao dono para convidar você como Editor.')}},close(){un.forEach(f=>f())}}}
+  return{state:put,async player(o){try{await ps.doc(me).set({j:JSON.stringify(o)})}catch{throw Error('Sua conta pode ver, mas não jogar. Peça ao dono para convidar você como Editor.')}},remove(id,n){ps.doc(id).set({j:JSON.stringify({out:1,n})}).catch(()=>{})},close(){un.forEach(f=>f())}}}
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});
 async function webNet(code,h){
   if(!window.mqtt)try{await script('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js')}catch{try{await script('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js')}catch{throw Error('Sem internet. Verifique a conexão e tente de novo.')}}
@@ -175,12 +176,12 @@ async function webNet(code,h){
     c.on('close',st);c.on('error',()=>{});
     c.on('message',(t,m)=>{try{const k=t.slice(base.length),o=JSON.parse(m.toString());k==='s'?h.state(o):k.startsWith('p/')&&h.player(k.slice(2),o)}catch{}});return c});
   const pub=(k,o)=>{mine[k]=JSON.stringify(o);cs.forEach(c=>c.connected&&c.publish(base+k,mine[k],{retain:true}))};
-  return{state:o=>pub('s',o),async player(o){pub('p/'+me,o)},close(){cs.forEach(c=>c.end(true))}}}
+  return{state:o=>pub('s',o),async player(o){pub('p/'+me,o)},remove(id,n){pub('p/'+id,{out:1,n})},close(){cs.forEach(c=>c.end(!c.connected))}}}
 
 /* ---------- estado ---------- */
 function commit(N){S=N;sel=null;if(local)store.set('local',S);else net?.state(N);changed()}
 function receive(N){if(local||!valid(N))return;
-  if(!S||N.v>S.v||(N.v===S.v&&N.w>S.w)){S=N;sel=null;changed()}
+  if(!S||N.v>S.v||(N.v===S.v&&N.w>S.w)){S=N;sel=null;changed();const m=seat();if(renome&&m>=0){renome=false;if(S.seats[m].name!==myName()){const X=clone(S);X.v++;X.w=me;X.seats[m].name=myName();commit(X)}}}
   else if(N.v<S.v&&Date.now()-lastFix>1000){lastFix=Date.now();net?.state(S)}}
 const seat=()=>S.seats.findIndex(s=>s.id===me);
 function changed(){clearTimeout(timer);clearTimeout(slow);
@@ -211,8 +212,8 @@ function render(){
     else commit(play(S,m,t,b?'R':'L'))};
   const ov=$('ov');ov.hidden=true;
   if(cover){ov.hidden=false;ov.innerHTML=`<div><p>${esc($('st').textContent)}</p><h2>Passe o celular para ${esc(S.seats[m].name)}</h2><button class="go">Sou eu, ver minhas pedras</button></div>`;ov.querySelector('button').onclick=()=>{seen=S.v;render()}}
-  else if(!local&&seat()<0){ov.hidden=false;ov.innerHTML=`<div><h2>O jogo já começou</h2><p>Qual é o seu lugar na mesa?</p>${S.seats.map((s,i)=>`<button data-i="${i}">${esc(s.name)}</button>`).join('')}</div>`;
-    ov.onclick=e=>{const i=e.target.dataset.i;if(i===undefined||local||seat()>=0)return;ov.onclick=null;const N=clone(S);N.v++;N.w=me;N.seats[i]={id:me,name:N.seats[i].bot?(myName()||'Jogador'):N.seats[i].name,bot:false};commit(N)}}
+  else if(!local&&seat()<0){ov.hidden=false;ov.innerHTML=`<div><h2>O jogo já começou</h2><p>${esc(myName())}, toque no lugar que você vai ocupar. Seu nome entra no lugar do antigo.</p>${S.seats.map((s,i)=>`<button data-i="${i}">Lugar ${i+1} (era ${esc(s.name)})</button>`).join('')}</div>`;
+    ov.onclick=e=>{const i=e.target.dataset.i;if(i===undefined||local||seat()>=0)return;ov.onclick=null;const N=clone(S);N.v++;N.w=me;N.seats[i]={id:me,name:myName()||'Jogador',bot:false};renome=false;commit(N)}}
   else if(S.phase==='end'){const r=S.res,win=S.score.findIndex(x=>x>=TARGET),k=r.p<0?-1:teamOf(S,r.p);ov.hidden=false;
     ov.innerHTML=`<div><h2>${win>=0?esc(teamName(win))+(S.mode==='dupla'?' venceram a partida!':' venceu a partida!'):esc(r.how)}</h2><p>${r.p<0?'Ninguém marcou nesta rodada.':(win>=0?esc(r.how)+'. ':'')+esc(teamName(k))+': +'+r.pts+(r.pts>1?' pontos':' ponto')}</p><p>${S.score.map((x,i)=>esc(teamName(i))+': '+x).join('<br>')}</p>${S.hands.map((h,i)=>h.length?`<div class="lft"><span>${esc(S.seats[i].name)}</span>${h.map(upright).join('')}<span>${sum(h)}</span></div>`:'').join('')}<button class="go">${win>=0?'Nova partida':'Próxima rodada'}</button></div>`;
     ov.querySelector('button').onclick=()=>{if(win>=0)commit(newGame(S.seats,S.mode,S.v+1));else{const N=clone(S);N.v++;N.w=me;commit(deal(N))}}}
@@ -226,25 +227,26 @@ function lobby(){show('lobby');const boss=local||host;
   $('online').hidden=local;$('names').hidden=!local;$('code').textContent=room;
   $('mD').className=mode==='dupla'?'on':'';$('mS').className=mode==='solo'?'on':'';$('mD').disabled=$('mS').disabled=!boss;
   if(!local){const ids=Object.keys(players).sort((a,b)=>players[a].at-players[b].at||(a<b?-1:1));const hs=ids.find(i=>players[i].ord);if(!host&&hs)mode=players[hs].mode;order=(host?order:hs?players[hs].ord:[]).filter(i=>players[i]);for(const i of ids)if(!order.includes(i))order.push(i);
-    if(host&&net&&players[me]){const k=mode+order;if(k!==sent){sent=k;net.player({name:players[me].name,at:players[me].at,ord:order.slice(0,8),mode}).catch(()=>{})}}
+    if(host&&net&&players[me]){const k=mode+order;if(k!==sent){sent=k;net.player({n:vez,name:players[me].name,at:players[me].at,ord:order.slice(0,8),mode}).catch(()=>{})}}
     $('seats').innerHTML=[0,1,2,3].map(i=>{const p=players[order[i]];return`<button class="seat ${swap===i?'sel':''}" data-i="${i}" ${boss&&p?'':'disabled'}><b>${i+1}. ${p?esc(p.name):'Esperando… (ou robô)'}</b>${mode==='dupla'?'Dupla '+(i%2?'B':'A'):''}</button>`}).join('');
-    $('hint').textContent=boss?(mode==='dupla'?'O 1 joga com o 3, e o 2 com o 4. Para trocar, toque em dois nomes.':'')+(order.length>4?' Só os 4 primeiros jogam.':''):'Aguarde: quem criou a sala começa o jogo.'}
+    $('hint').textContent=boss?(mode==='dupla'?'O 1 joga com o 3, e o 2 com o 4. Para trocar, toque em dois nomes. Para tirar alguém, toque no nome.':'')+(order.length>4?' Só os 4 primeiros jogam.':''):'Aguarde: quem criou a sala começa o jogo.'}
   else{$('seats').innerHTML='';$('hint').textContent='Deixe em branco os lugares que o robô vai jogar.'+(mode==='dupla'?' Duplas: o 1 com o 3, e o 2 com o 4.':'')}
+  const alvo=!local&&host&&swap>=0&&order[swap]!==me?order[swap]:null;$('tirar').hidden=!alvo;if(alvo){$('tirar').textContent='Tirar '+players[alvo].name+' da sala';$('tirar').onclick=()=>{net.remove(alvo,players[alvo].n);gone[players[alvo].n]=1;delete players[alvo];swap=-1;lobby()}}
   $('start').hidden=!boss}
 $('seats').onclick=e=>{const i=+e.target.closest('button')?.dataset.i;if(Number.isNaN(i))return;if(swap<0)swap=i;else{if(swap!==i)[order[i],order[swap]]=[order[swap],order[i]];swap=-1}lobby()};
 $('mD').onclick=()=>{mode='dupla';lobby()};$('mS').onclick=()=>{mode='solo';lobby()};
 async function join(code,create){
   const n=myName();if(!n){$('msg').textContent='Escreva seu nome primeiro.';$('nome').focus();return}
   if(!/^[A-Z0-9]{6}$/.test(code)){$('msg').textContent='O código tem 6 letras ou números.';return}
-  store.set('nome',n);$('msg').textContent='Conectando…';$('criar').disabled=$('entrar').disabled=true;
-  local=false;S=null;players={};order=[];sent='';swap=-1;room=code;host=create||store.get('host')===code;
+  $('msg').textContent='Conectando…';$('criar').disabled=$('entrar').disabled=true;
+  local=false;S=null;players={};order=[];sent='';swap=-1;renome=true;vez=rid(8);room=code;host=create||store.get('host')===code;
   const mineRoom=code,live=f=>(...a)=>{if(room===mineRoom&&!local)f(...a)};
   try{
     net=await(inClaude?dbNet:webNet)(code,{state:live(receive),
-      player:live((id,p)=>{if(!/^[A-Z0-9]{10}$/.test(id)||typeof p?.name!=='string')return;players[id]={name:p.name.slice(0,12),at:+p.at||0};if(Array.isArray(p.ord)){players[id].ord=p.ord.filter(x=>typeof x==='string').slice(0,8);players[id].mode=p.mode==='solo'?'solo':'dupla'}if(!S)lobby()}),
+      player:live((id,p)=>{if(p?.out){const n=String(p.n);gone[n]=1;if(id===me){if(n===vez&&players[me]&&!S){leave();$('msg').textContent='Você saiu da sala. Para voltar, escreva seu nome e entre de novo.'}}else if(players[id]?.n===n){delete players[id];swap=-1;if(!S)lobby()}return}if(!/^[A-Z0-9]{10}$/.test(id)||typeof p?.name!=='string'||gone[p.n]||(id===me&&p.n!==vez))return;players[id]={n:String(p.n),name:p.name.slice(0,12),at:+p.at||0};if(Array.isArray(p.ord)){players[id].ord=p.ord.filter(x=>typeof x==='string').slice(0,8);players[id].mode=p.mode==='solo'?'solo':'dupla'}if(!S)lobby()}),
       status:live(ok=>{$('net').textContent=ok?'Conectado':'Conectando…';if(S&&!ok)$('st').textContent='Sem conexão, tentando de novo…'})});
     const at=store.get('at-'+code)||Date.now();store.set('at-'+code,at);
-    await net.player({name:n,at});players[me]={name:n,at};if(create)store.set('host',code);store.set('room',code);
+    await net.player({name:n,at,n:vez});players[me]={name:n,at,n:vez};if(create)store.set('host',code);try{sessionStorage.setItem('domino-aba',JSON.stringify({code,nome:n}))}catch{}
     try{location.hash=code}catch{}
     $('msg').textContent='';if(!S)lobby();try{await navigator.wakeLock?.request('screen')}catch{}
   }catch(e){net?.close();net=null;room='';$('msg').textContent=e.message;show('home')}
@@ -261,12 +263,12 @@ $('start').onclick=()=>{let b=0;const bot=()=>({id:'',name:BOTS[b++]||'Robô',bo
 const invite=()=>{const web=!inClaude&&/^http/.test(location.protocol);return'Vem jogar dominó! '+(web?location.href.split('#')[0]+'#'+room+' ':'')+'Código da sala: '+room};
 $('zap').onclick=()=>{const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(invite());a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite());$('copy').textContent='Copiado'}catch{$('copy').textContent='Código: '+room}setTimeout(()=>$('copy').textContent='Copiar convite',2500)};
-function leave(){clearTimeout(timer);clearTimeout(slow);net?.close();net=null;S=null;room='';local=false;store.set('room',null);try{location.hash=''}catch{}show('home')}
+function leave(){clearTimeout(timer);clearTimeout(slow);if(!local&&room)net?.remove(me,vez);net?.close();net=null;S=null;room='';local=false;try{sessionStorage.removeItem('domino-aba')}catch{}$('nome').value='';try{location.hash=''}catch{}show('home')}
 $('sair1').onclick=leave;
 $('sair2').onclick=()=>{const b=$('sair2');if(b.dataset.c){delete b.dataset.c;b.textContent='Sair';leave()}else{b.dataset.c=1;b.textContent='Sair mesmo?';setTimeout(()=>{delete b.dataset.c;b.textContent='Sair'},3000)}};
 
-$('nome').value=store.get('nome')||'';
-{const h=location.hash.slice(1).toUpperCase(),old=store.get('room');
+let tab=null;try{tab=JSON.parse(sessionStorage.getItem('domino-aba'))}catch{}
+{const h=location.hash.slice(1).toUpperCase(),old=tab?.code;
  if(/^[A-Z0-9]{6}$/.test(h)){$('cod').value=h;$('msg').textContent='Escreva seu nome e toque em Entrar na sala.'}
- const c=/^[A-Z0-9]{6}$/.test(h)?h:old;if(c&&c===old&&myName())join(c,false)}
+ const c=/^[A-Z0-9]{6}$/.test(h)?h:old;if(c&&c===old&&tab.nome){$('nome').value=tab.nome;join(c,false)}}
 }</script></body></html>

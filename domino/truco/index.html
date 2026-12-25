@@ -69,18 +69,21 @@ p{margin:0}
 #score{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;line-height:1.2}
 #score div{display:flex;align-items:center;gap:8px}#score b{flex:none;font:400 30px/1 "Lilita One",sans-serif}#score span{overflow-wrap:anywhere}
 .A{color:var(--sun)}.B{color:#ff9d8f}#top button{min-height:44px;padding:6px 12px;font-size:15px}
-#info{display:flex;justify-content:center;gap:14px;align-items:center;padding:6px 10px;font-weight:800;background:var(--mesa2);font-size:15px}
-#info i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fffaea;margin-left:5px;vertical-align:-2px}
-#info i.a{background:var(--sun)}#info i.b{background:#ff6a58}#info i.e{background:#8aa89b}
-#board{flex:1 1 0;min-height:0;position:relative}
+#info,.marca{display:grid;grid-template-columns:54px repeat(3,minmax(0,1fr));gap:6px;padding:7px 10px;background:var(--mesa2)}
+.marca{grid-template-columns:repeat(3,minmax(0,1fr));background:none;padding:0}
+#info div,.marca div{border-radius:10px;padding:4px 6px;text-align:center;font-size:14px;font-weight:800;line-height:1.25;background:#ffffff14;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#info div b,.marca div b{display:block;font-size:15px}#info .now{box-shadow:inset 0 0 0 2px #fffaea}#info .vale{background:var(--dark);font:400 21px/1 "Lilita One",sans-serif}#info .vale b{font:800 13px/1.3 Nunito,sans-serif}
+#info .a,.marca .a{background:var(--sun);color:var(--txt)}#info .b,.marca .b{background:#ff7a68;color:var(--txt)}#info .e,.marca .e{background:#c4d3ca;color:var(--txt)}
+#board{flex:1 1 0;min-height:0;position:relative;container-type:size}
 .sl{position:absolute;transform:translate(-50%,-50%);width:92px;text-align:center;font-size:13px;font-weight:800;line-height:1.2}
 .sl .nm{display:inline-block;max-width:92px;padding:3px 8px;border-radius:9px;background:var(--dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:3px solid var(--sun)}
 .sl.tb .nm{border-color:#ff6a58}.sl.t .nm{background:var(--card);color:var(--txt)}
-.sl svg,.vira svg{display:block;margin:0 auto 3px;height:clamp(50px,10.5vh,86px)}.sl .vz{height:clamp(50px,10.5vh,86px);margin-bottom:3px;display:grid;place-items:center;opacity:.75}
+.sl svg,.vira svg{display:block;margin:0 auto 3px;height:clamp(40px,19cqh,96px)}.sl .vz{height:clamp(40px,19cqh,96px);margin-bottom:3px;display:grid;place-items:center;opacity:.75}
+.vira svg{height:clamp(66px,29cqh,150px)}
 .win svg{outline:4px solid var(--sun);border-radius:8px}
 .vira{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:13px;font-weight:800;line-height:1.2;width:96px}
-@keyframes pop{from{transform:translate(-50%,-50%) scale(.4)}to{transform:translate(-50%,-50%) scale(1)}}
-#grito{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--sun);color:var(--txt);border-radius:20px;padding:14px 22px;text-align:center;animation:pop .25s;z-index:2;width:max-content;max-width:88%}#grito .big{font-size:42px}
+@keyframes pop{from{transform:scale(.8)}to{transform:none}}
+#st.grito{background:var(--sun);color:var(--txt);margin:0 10px 8px;border-radius:14px;padding:7px 12px;animation:pop .25s}#st.grito{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left;line-height:1.25;font-size:15px}#st.grito .big{font-size:32px;flex:none}
 #st{text-align:center;font-weight:800;padding:4px 10px;min-height:32px}
 #side{display:flex;gap:8px;padding:0 10px 8px;justify-content:center;min-height:56px}#side button{flex:0 1 auto;padding-inline:14px}
 #hand{display:flex;justify-content:center;gap:10px;background:var(--dark);padding:12px 8px max(12px,env(safe-area-inset-bottom));min-height:132px}
@@ -110,7 +113,7 @@ const clone=o=>JSON.parse(JSON.stringify(o)),team=p=>p%2;
 const pow=(c,v)=>c==='x'?-1:RK.indexOf(c[0])===(RK.indexOf(v[0])+1)%10?100+NP.indexOf(c[1]):RK.indexOf(c[0]);
 const ferro=S=>S.score[0]===11&&S.score[1]===11,onze=S=>S.score[0]===11||S.score[1]===11;
 function deal(S){const N=S.seats.length,d=[];for(const r of RK)for(const n of NP)d.push(r+n);shuffle(d);
-  S.hands=S.seats.map((_,i)=>d.slice(i*3,i*3+3));S.vira=d[N*3];S.mesa=[];S.vistas=[];S.rounds=[];S.val=1;S.call=null;S.raiser=-1;S.res=null;S.last=null;S.hand++;
+  S.hands=S.seats.map((_,i)=>d.slice(i*3,i*3+3));S.vira=d[N*3];S.mesa=[];S.vistas=[];S.rounds=[];S.wins=[];S.val=1;S.call=null;S.raiser=-1;S.res=null;S.last=null;S.hand++;
   S.lead=S.turn=S.mao;S.phase=onze(S)&&!ferro(S)?'onze':'play';return S}
 const newGame=(seats,v,level)=>deal({v,w:me,level,seats,hand:0,mao:0,score:[0,0]});
 function next(S0){const S=clone(S0);S.v++;S.w=me;return S}
@@ -122,7 +125,7 @@ function trick(mesa,v){let best=-2,tie=false,who=0;for(const m of mesa){const x=
 function end(S,t,pts,how){S.phase='end';S.call=null;S.res={t,pts,how};if(t>=0)S.score[t]=Math.min(12,S.score[t]+pts)}
 function play(S0,c,hid){const S=next(S0),p=S.turn;S.hands[p]=S.hands[p].filter(x=>x!==c);const cobre=hid&&S.rounds.length>0;
   S.mesa.push({p,c:cobre?'x':c});if(!cobre)S.vistas.push(c);S.last={p,k:cobre?'encoberta':c};
-  if(S.mesa.length===S.seats.length){S.phase='show';const r=trick(S.mesa,S.vira);S.rounds.push(r.t);S.win=r.who}else S.turn=(p+1)%S.seats.length;return S}
+  if(S.mesa.length===S.seats.length){S.phase='show';const r=trick(S.mesa,S.vira);S.rounds.push(r.t);S.win=r.who;(S.wins||=[])[S.rounds.length-1]=r.who}else S.turn=(p+1)%S.seats.length;return S}
 function advance(S0){const S=next(S0),o=over(S.rounds);if(o!==null){end(S,o,S.val,o<0?'As três empataram':'Mão ganha na mesa');return S}
   S.mesa=[];S.turn=S.lead=S.win;S.phase='play';return S}
 const canCall=(S,p)=>S.phase==='play'&&!S.call&&S.turn===p&&!onze(S)&&UP[S.val]&&S.raiser!==team(p);
@@ -166,6 +169,7 @@ const NS={o:'M0-10L8 0 0 10-8 0Z',c:'M0 9C-14-1-9-10-4-10-1-10 0-7 0-6 0-7 1-10 
 const face=(c,mk)=>{const f=/[oc]/.test(c[1])?'#c9201b':'#1c120a';return`<rect x="1" y="1" width="68" height="98" rx="8" fill="#fffaea" stroke="${mk?'#ffce2e':'#1c120a'}" stroke-width="${mk?5:1.2}"/><text x="10" y="31" font-family="Lilita One,Arial Black,sans-serif" font-size="30" fill="${f}">${c[0]}</text><path d="${NS[c[1]]}" fill="${f}" transform="translate(54 21)scale(.95)"/><path d="${NS[c[1]]}" fill="${f}" transform="translate(35 65)scale(2.2)"/>`};
 const back='<rect x="1" y="1" width="68" height="98" rx="8" fill="#d3261f" stroke="#fffaea" stroke-width="2"/><rect x="9" y="9" width="52" height="82" rx="4" fill="none" stroke="#ffce2e" stroke-width="3"/><path d="M35 26L54 50 35 74 16 50Z" fill="#ffce2e"/>';
 const card=(c,mk)=>`<svg viewBox="0 0 70 100" role="img" aria-label="${c==='x'?'Carta encoberta':c[0]+' de '+NOME[c[1]]}">${c==='x'?back:face(c,mk)}</svg>`;
+const monte=c=>`<svg viewBox="0 0 84 162" role="img" aria-label="Vira: ${c[0]} de ${NOME[c[1]]}, embaixo do monte"><g transform="translate(5 1)">${face(c)}</g>${[4,3,2,1,0].map(i=>`<g transform="translate(${5+i*1.6} ${51+i*2})">${i?'<rect x="1" y="1" width="68" height="98" rx="8" fill="#fffaea" stroke="#1c120a" stroke-width="1"/>':back}</g>`).join('')}</svg>`;
 $('hero').innerHTML=['4o','7c','Ae','3p'].map((c,i)=>`<g transform="translate(180 250) rotate(${-33+i*22}) translate(-48 -225) scale(1.38)">${face(c)}</g>`).join('');
 
 /* ---------- rede ---------- */
@@ -204,14 +208,17 @@ function render(){
   if(local&&hum.length>1&&m>=0&&seen!==key){const a=seen.split('.');if(a[0]===''+S.hand&&a[2]===''+m&&a[1]===''+S.rounds.length)seen=key;else cover=true}
   const my=m>=0&&act.includes(m)&&!cover,nm=p=>p===m&&alone?'Você':S.seats[p].name,base=m>=0&&alone?m:0;
   $('score').innerHTML=[0,1].map(t=>`<div class="${'AB'[t]}"><b>${S.score[t]}</b><span>${esc(teamName(t))}</span></div>`).join('');
-  $('info').innerHTML=`<span>Vale ${S.val} ${S.val>1?'pontos':'ponto'}</span><span>Rodadas${[0,1,2].map(i=>`<i class="${S.rounds[i]===undefined?'':S.rounds[i]<0?'e':'ab'[S.rounds[i]]}"></i>`).join('')}</span>`;
-  const man=RK[(RK.indexOf(S.vira[0])+1)%10];$('info').innerHTML+=`<span>Manilha: ${man}</span>`;const top=S.phase==='show'?S.rounds[S.rounds.length-1]:-1;
-  $('board').innerHTML=S.seats.map((s,p)=>{const a=(90-((p-base+N)%N)*360/N)*Math.PI/180,x=50+37*Math.cos(a),y=50+(N===2?33:34)*Math.sin(a),k=S.mesa.find(q=>q.p===p);
+  const marca=[0,1,2].map(i=>{const x=S.rounds[i],w=S.wins?.[i],lado=x===undefined||x<0?'':m>=0&&alone?(x===team(m)?' Nós':' Eles'):'';
+    return`<div class="${x===undefined?(i===S.rounds.length&&S.phase!=='end'?'now':''):x<0?'e':'ab'[x]}"><b>${i+1}ª${lado}</b>${x===undefined?(i===S.rounds.length&&S.phase!=='end'?'jogando':'–'):x<0?'Empate':esc(S.seats[w]?nm(w):teamName(x))}</div>`}).join('');
+  $('info').innerHTML=`<div class="vale"><b>Vale</b>${S.val}</div>`+marca;
+  const man=RK[(RK.indexOf(S.vira[0])+1)%10];const top=S.phase==='show'?S.rounds[S.rounds.length-1]:-1;
+  $('board').innerHTML=S.seats.map((s,p)=>{const a=(90-((p-base+N)%N)*360/N)*Math.PI/180,x=50+37*Math.cos(a),y=50+35*Math.sin(a),k=S.mesa.find(q=>q.p===p);
     return`<div class="sl ${team(p)?'tb':''} ${act.includes(p)?'t':''} ${top>=0&&S.win===p?'win':''}" style="left:${x}%;top:${y}%">${k?card(k.c):`<div class="vz">${S.hands[p].length} ${S.hands[p].length===1?'carta':'cartas'}</div>`}<span class="nm">${p+1}. ${esc(nm(p))}</span></div>`}).join('')
-    +`<div class="vira">${card(S.vira)}Vira ${S.vira[0]}<br>Manilha: ${man}</div>`+(S.call?`<div id="grito"><div class="big">${GR[S.call.to]}</div>${esc(nm(S.call.p))} pediu. Vale ${S.call.to}.</div>`:'');
+    +`<div class="vira">${monte(S.vira)}Manilha: ${man}</div>`;
   const l=S.last,lt=l?nm(l.p)+' '+(l.k==='encoberta'?'jogou encoberta':/^.[oecp]$/.test(l.k)?'jogou '+l.k[0]+' de '+NOME[l.k[1]]:/!$/.test(l.k)?'pediu '+l.k.slice(0,-1).toLowerCase():l.k)+'. ':'';
   const who=act.length?act.map(nm).join(' ou '):'';
   $('st').textContent=S.phase==='show'?(top<0?'Rodada empatada.':nm(S.win)+' ganhou a rodada.'):S.phase==='end'?'':(S.call?'':lt)+(my?(S.phase==='onze'?'Mão de onze: jogar valendo 3 ou correr?':S.call?'Seu time responde.':'Sua vez!'):cover?'':(S.call||S.phase==='onze'?'Esperando '+who+'.':'Vez de '+who+'.'));
+  $('st').className=S.call?'grito':'';if(S.call)$('st').innerHTML=`<div class="big">${GR[S.call.to]}</div><span>${esc(nm(S.call.p))} pediu, vale ${S.call.to}.<br>${my?'Seu time responde.':cover?'':'Esperando '+esc(who)+'.'}</span>`;
   const sd=$('side');sd.innerHTML='';const bt=(id,t,c,f)=>{const b=document.createElement('button');b.id=id;b.textContent=t;b.className=c;b.onclick=()=>{b.disabled=true;f()};sd.append(b)};
   if(my&&S.phase==='onze'){bt('b11s','Jogar','go',()=>commit(decide11(S,m,true)));bt('b11n','Correr','',()=>commit(decide11(S,m,false)))}
   else if(my&&S.call){bt('bAc','Aceitar','go',()=>commit(answer(S,m,'aceitar')));if(UP[S.call.to])bt('bSu',GR[UP[S.call.to]],'sun',()=>commit(answer(S,m,'subir')));bt('bCo','Correr','',()=>commit(answer(S,m,'correr')))}
@@ -225,7 +232,7 @@ function render(){
   else if(!local&&seat()<0&&!watch){ov.hidden=false;ov.innerHTML=`<div><h2>O jogo já começou</h2><p>${esc(myName())}, toque no lugar que você vai ocupar. Seu nome entra no lugar do antigo.</p>${S.seats.map((s,i)=>`<button data-i="${i}">Lugar ${i+1} (era ${esc(s.name)})</button>`).join('')}<button id="ver">Só assistir</button></div>`;$('ver').onclick=()=>{watch=true;render()};
     ov.onclick=e=>{const i=e.target.dataset.i;if(i===undefined||local||seat()>=0)return;const X=next(S);X.seats[i]={id:me,name:myName()||'Jogador',bot:false};renome=false;commit(X)}}
   else if(S.phase==='end'){const r=S.res,w=S.score.findIndex(x=>x>=12);ov.hidden=false;
-    ov.innerHTML=`<div><h2>${w>=0?esc(teamName(w))+(N>2?' venceram!':' venceu!'):r.t<0?'Ninguém marcou':esc(teamName(r.t))+': +'+r.pts}</h2><p>${esc(r.how)}.</p><p class="big" style="font-size:44px"><span class="A">${S.score[0]}</span> x <span class="B">${S.score[1]}</span></p><p><span class="A">${esc(teamName(0))}</span><br><span class="B">${esc(teamName(1))}</span></p><button class="go">${w>=0?'Nova partida':'Próxima mão'}</button></div>`;
+    ov.innerHTML=`<div><h2>${w>=0?esc(teamName(w))+(N>2?' venceram!':' venceu!'):r.t<0?'Ninguém marcou':esc(teamName(r.t))+': +'+r.pts}</h2><p>${esc(r.how)}.</p>${S.rounds.length?`<div class="marca">${marca}</div>`:''}<p class="big" style="font-size:44px"><span class="A">${S.score[0]}</span> x <span class="B">${S.score[1]}</span></p><p><span class="A">${esc(teamName(0))}</span><br><span class="B">${esc(teamName(1))}</span></p><button class="go">${w>=0?'Nova partida':'Próxima mão'}</button></div>`;
     ov.querySelector('button').onclick=()=>{if(w>=0)commit(newGame(S.seats,S.v+1,S.level));else{const X=next(S);X.mao=(X.mao+1)%N;commit(deal(X))}}}
 }
 

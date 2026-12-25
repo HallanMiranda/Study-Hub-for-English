@@ -168,7 +168,7 @@ const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s
 async function webNet(code,h){
   if(!window.mqtt)try{await script('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js')}catch{try{await script('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js')}catch{throw Error('Sem internet. Verifique a conexão e tente de novo.')}}
   const base='dominofamilia-br/'+code+'/',mine={};
-  const cs=(window.DOMINO_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']).map(u=>{
+  const cs=(window.DOMINO_BROKERS||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']).map(u=>{
     const c=mqtt.connect(u,{clientId:'dom'+rid(12),keepalive:25,reconnectPeriod:2000,connectTimeout:8000});
     const st=()=>h.status(cs.some(x=>x.connected));
     c.on('connect',()=>{c.subscribe(base+'#',()=>{for(const k in mine)if(k!=='s')c.publish(base+k,mine[k],{retain:true});setTimeout(()=>{if(S&&!local)c.publish(base+'s',JSON.stringify(S),{retain:true})},1500)});st()});

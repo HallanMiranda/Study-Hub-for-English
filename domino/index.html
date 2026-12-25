@@ -37,6 +37,7 @@ p{margin:0}small{font-size:14px}
   <p id="msg" role="status"></p>
   <button id="solo" class="dk">Jogar sozinho contra o robô</button>
   <button id="local">Jogar todos em um celular só</button>
+  <p id="outro" hidden><a href="truco/" style="color:inherit">Ir para o truco</a></p>
 </main>
 
 <style>
@@ -251,6 +252,7 @@ function render(){
 new ResizeObserver(()=>{if(S&&!$('game').hidden)drawBoard()}).observe($('board'));
 
 /* ---------- sala ---------- */
+$('outro').hidden=inClaude;
 const myName=()=>$('nome').value.trim().slice(0,12);
 const BOTS=['Robô Zé','Robô Bia','Robô Tião'];
 function lobby(){show('lobby');const boss=local||host;

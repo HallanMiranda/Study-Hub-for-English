@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Cidade em família</title>
+<meta name="claude:search" content="Jogo original de comprar comércios, cobrar aluguel e negociar, para 2 a 10 pessoas. Cada jogador usa o próprio celular na mesma sala, ou todos usam um só. Mapa de cidade com uma rua em curvas, oito bairros, cartas de surpresa e robôs para completar.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ceu:#1672b8;--fundo:#0b3354;--ink:#0c2436;--card:#fff;--go:#ff7417;--claro:#dff0fc}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ceu);color:#fff;font:600 16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:800 17px Nunito,system-ui,sans-serif;color:var(--ink)}
+button{min-height:48px;border:0;border-radius:12px;padding:10px 16px;background:var(--card);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--go);color:#2a0f00}button.dk{background:var(--fundo);color:#fff}
+button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+input,select{width:100%;height:50px;border:0;border-radius:12px;padding:0 12px;background:var(--card)}
+a{color:#fff}[hidden]{display:none!important}p{margin:0}
+.wrap{max-width:520px;margin:auto;padding:20px 16px 32px;display:grid;gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}.tri>*{flex:1 1 88px;padding-inline:6px}
+.on{background:var(--go)!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>#hero{width:100%;display:block}#home h1{font-size:46px}</style>
+<main id="home" class="wrap">
+  <svg id="hero" viewBox="0 0 360 170" role="img" aria-label="Rua de uma cidade com comércios coloridos"></svg>
+  <h1>Cidade em família</h1>
+  <p>Compre comércios, cobre aluguel e negocie com a família. De 2 a 10 pessoas.</p>
+  <label for="nome">Seu nome</label>
+  <input id="nome" maxlength="12" autocomplete="off" placeholder="Ex.: Tia Lu">
+  <button id="criar" class="go">Criar sala</button>
+  <div class="row"><input id="cod" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Código da sala" aria-label="Código da sala"><button id="entrar" class="dk">Entrar na sala</button></div>
+  <p id="msg" role="status"></p>
+  <button id="local">Jogar em um celular só ou contra robôs</button>
+  <p><a href="../">Dominó</a> &nbsp; <a href="../truco/">Truco</a></p>
+</main>
+
+<style>
+#code{font-size:52px;letter-spacing:4px}
+.seat{display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border-radius:12px;padding:6px 12px;margin-bottom:6px;min-height:48px}.seat b{flex:1;overflow-wrap:anywhere}.seat span{font-size:24px}.seat button{min-height:44px;padding:6px 12px;background:var(--claro);font-size:15px}
+#robos{display:flex;align-items:center;gap:12px}#robos b{flex:1}#robos button{width:56px;font-size:24px;padding:0}#robos output{font:400 28px "Lilita One",sans-serif;width:32px;text-align:center}
+details p{margin-top:8px}
+</style>
+<main id="lobby" class="wrap" hidden>
+  <div id="online"><p>Código da sala</p><p id="code" class="big"></p><p id="net" role="status"></p>
+  <div class="row" style="margin-top:10px"><button id="zap" class="go">Mandar no WhatsApp</button><button id="copy">Copiar convite</button></div></div>
+  <div id="names" hidden></div>
+  <div id="seats"></div>
+  <div id="robos"><b>Robôs para completar</b><button id="rm" aria-label="Menos um robô">–</button><output id="rn">0</output><button id="rp" aria-label="Mais um robô">+</button></div>
+  <p>Duração da partida</p><div class="row tri"><button id="d8">Rápida<br>8 rodadas</button><button id="d12">Normal<br>12 rodadas</button><button id="d18">Longa<br>18 rodadas</button></div>
+  <p id="hint"></p>
+  <button id="start" class="go">Começar o jogo</button>
+  <button id="sair1">Voltar</button>
+  <details><summary>Como se joga</summary>
+  <p>Todos começam com R$ 1.500 (quem joga depois recebe um pouco mais). Na sua vez, jogue os dados e ande pela rua.</p>
+  <p><b>Comprar:</b> parou em um comércio à venda, pode comprar. Quem parar nele depois paga aluguel a você.</p>
+  <p><b>Bairro:</b> cada bairro tem 3 comércios. Com 2, o aluguel sobe 50%. Com os 3, dobra.</p>
+  <p><b>Melhorar:</b> uma vez por jogada, invista em um comércio seu, de Barraca até Rede famosa.</p>
+  <p><b>Trocar:</b> na sua vez, ofereça comércio, dinheiro ou os dois a qualquer pessoa. Ela aceita ou recusa.</p>
+  <p><b>Faltou dinheiro:</b> venda um comércio ao banco pela metade ou peça a ajuda da vó: R$ 500, uma vez só, e devolve R$ 600 no fim. Quem não consegue pagar sai do jogo.</p>
+  <p><b>Volta completa:</b> +R$ 200. <b>Praça:</b> leva o cofrinho com o dinheiro das contas e multas. <b>Obras:</b> perde a próxima vez. <b>Dados iguais:</b> joga de novo, uma vez.</p>
+  <p><b>Quem ganha:</b> acabou a última rodada, vence o maior patrimônio: dinheiro mais o que foi investido nos comércios.</p></details>
+</main>
+
+<style>
+#game{height:100vh;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"t" "j" "b" "s" "a";max-width:680px;margin:auto}
+#top{grid-area:t;display:flex;align-items:center;gap:8px;background:var(--fundo);padding:5px 10px}#top b{flex:1;font-size:15px}#top button{min-height:44px;padding:6px 12px;font-size:15px}
+#jog{grid-area:j;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px 6px;background:var(--fundo)}
+#jog button{min-height:44px;padding:3px 2px;font-size:13px;line-height:1.25;border-radius:9px;background:#ffffff1c;color:#fff;display:block;text-align:center}
+#jog i{font:normal 14px/1 sans-serif;margin-right:2px}#jog span{display:block;overflow:hidden;letter-spacing:-.2px;text-overflow:ellipsis;white-space:nowrap}#jog .t{background:var(--card);color:var(--ink)}#jog .x{opacity:.4;text-decoration:line-through}#jog .eu span:first-of-type{text-decoration:underline}
+#cx{grid-area:b;container-type:size;display:grid;place-items:center;padding:4px}
+#mapa{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh)}#mapa>svg{position:absolute;inset:0;width:100%;height:100%}
+.c{position:absolute;width:14.6%;height:14.6%;padding:0;min-height:0;border-radius:9px;transform:translate(-50%,-50%);background:var(--card);overflow:hidden;line-height:1;border:2px solid #fff;display:flex;flex-direction:column;align-items:center}
+.c u{display:block;width:100%;height:17%;flex:none}.c em{font:normal clamp(17px,5.4cqmin,34px)/1.15 sans-serif}.c small{font-size:clamp(11px,2.7cqmin,16px);font-weight:800;line-height:1;white-space:nowrap}
+.c.e{background:var(--fundo);justify-content:center;border-color:#ffffff66}.c.e em{font-size:clamp(20px,7cqmin,44px)}
+.c.d{background:#ffe08a}.c.aq{outline:4px solid var(--go);z-index:1}.c .do{display:flex;align-items:center;gap:1px;font-size:clamp(12px,3.2cqmin,20px)}.c .do s{text-decoration:none;color:#b03a00;font-size:.8em;letter-spacing:-1px}
+.pe{position:absolute;z-index:3;width:6.4%;aspect-ratio:1;border-radius:50%;background:#fff;border:2px solid var(--fundo);display:grid;place-items:center;font:normal clamp(12px,3.9cqmin,25px)/1 sans-serif;transform:translate(-50%,-50%);transition:left .15s linear,top .15s linear;pointer-events:none}
+.pe.t{border-color:var(--go);z-index:4;width:8.6%;font-size:clamp(16px,5.2cqmin,33px)}
+#st{grid-area:s;background:var(--card);color:var(--ink);margin:0 8px;border-radius:14px;padding:8px 12px;font-size:15px;line-height:1.35;min-height:64px;max-height:26vh;overflow:auto;display:flex;gap:10px}#st>div{margin-block:auto}
+#st .dd{display:flex;gap:4px;flex:none}#st .dd svg{width:30px;height:30px}#st strong{display:block;color:#b03a00}
+#side{grid-area:a;display:flex;flex-wrap:wrap;gap:7px;padding:8px 8px max(10px,env(safe-area-inset-bottom));min-height:66px;justify-content:center}#side button{flex:1 1 auto;padding-inline:8px;font-size:16px}
+#ov{position:fixed;inset:0;background:#0b3354;display:grid;place-items:center;padding:16px;overflow:auto;z-index:9}#ov>div{max-width:440px;width:100%;display:grid;gap:10px}#ov h2{font-size:32px}
+.li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--card);color:var(--ink);border-radius:12px;padding:8px 10px;border-left:10px solid var(--k,#fff)}.li>i{font:normal 28px/1 sans-serif}.li .bt{grid-column:1/-1;display:flex;gap:8px}.li .bt button{flex:1;background:var(--claro);min-height:44px;font-size:15px;padding:6px}
+.tb{width:100%;border-collapse:collapse;background:var(--card);color:var(--ink);border-radius:12px;overflow:hidden}.tb td{padding:8px 12px}.tb td:last-child{text-align:right;font-weight:800}.tb .aq{background:#ffe08a}
+#ov .cp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (orientation:landscape) and (max-height:560px){#game{max-width:none;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(300px,44%);grid-template-areas:"b t" "b j" "b s" "b a"}#st{align-self:center;max-height:44vh}#jog button{min-height:38px}}
+</style>
+<main id="game" hidden>
+  <div id="top"><b id="rod"></b><button id="bm">Meus comércios</button><button id="sair2">Sair</button></div>
+  <div id="jog"></div><div id="cx"><div id="mapa"></div></div>
+  <div id="st" role="status"></div><div id="side"></div>
+</main>
+<div id="ov" hidden></div>
+
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem('cidade-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('cidade-'+k,JSON.stringify(v))}catch{}}};
+const AB='ABCDEFGHJKMNPQRTUVWXYZ2346789',rid=n=>Array.from({length:n},()=>AB[rnd(AB.length)]).join('');
+let me=store.get('id');if(!/^[A-Z0-9]{10}$/.test(me||'')){me=rid(10);store.set('id',me)}
+
+
+/* ---------- regras ---------- */
+const clone=o=>JSON.parse(JSON.stringify(o)),SALDO=1500,VOLTA=200,VO=500,VOPAGA=600,MULT=[1,2.5,4.5,7],NIVEL=['Barraca','Loja','Loja grande','Rede famosa'];
+const BAIRRO=[['Vila do Café','#8d5a3b'],['Rua da Escola','#e0559a'],['Beira-Rio','#17938d'],['Praça da Música','#7a4fd0'],['Feira Grande','#f08a24'],['Parque do Esporte','#4a9e3b'],['Centro','#d9342b'],['Mirante','#1f4fa8']];
+const LOJA=[[['Padaria','🥖',100],['Cafeteria','☕',110],['Sorveteria','🍦',120]],[['Papelaria','✏️',140],['Livraria','📚',150],['Loja de brinquedos','🧸',160]],[['Pesqueiro','🎣',180],['Barraca de coco','🥥',190],['Passeio de barco','🚣',200]],[['Loja de violão','🎸',220],['Cinema','🎬',230],['Boliche','🎳',240]],[['Pastelaria','🥟',260],['Frutaria','🍉',270],['Floricultura','🌻',280]],[['Academia','🏋️',300],['Campo de futebol','⚽',310],['Loja de bicicletas','🚲',320]],[['Barbearia','💈',340],['Pizzaria','🍕',350],['Farmácia','💊',360]],[['Pousada','🏨',400],['Restaurante','🍽️',420],['Roda-gigante','🎡',450]]];
+const ESP={i:['Início','🏁'],s:['Surpresa','🎁'],l:['Conta de luz','💡'],p:['Praça','🌳'],c:['Carona','🚌'],f:['Festa na rua','🎉'],o:['Rua em obras','🚧']};
+const CASA=(()=>{const n=Array(8).fill(0);return'iAAsABBlBpCCsCDcDDfEEsEFFoFsGGGsHHsH'.split('').map(k=>{const b='ABCDEFGH'.indexOf(k);if(b<0)return{t:k,n:ESP[k][0],e:ESP[k][1]};const [nm,e,pr]=LOJA[b][n[b]++];return{t:'x',b,n:nm,e,pr,base:Math.round(pr*.04)*5,up:Math.round(pr*.06)*10}})})();
+const CARTA=[['Seu bolo de pote fez sucesso no bairro.',{m:120}],['Achou dinheiro no bolso da calça velha.',{m:50}],['Ganhou o bingo da igreja.',{m:200}],['Vendeu a bicicleta que estava parada.',{m:150}],['O cachorro comeu o chinelo da visita. Compre outro.',{m:-60}],['A geladeira pifou bem no domingo.',{m:-180}],['Multa: parou o carro na vaga errada.',{m:-100}],['Seu vídeo dançando viralizou.',{m:180}],['É seu aniversário! Cada um te dá um presente.',{each:40}],['Você perdeu a aposta e paga o lanche de todos.',{each:-25}],['Reforma na calçada: pague por cada comércio seu.',{shop:-40}],['Fim de ano forte: receba por cada comércio seu.',{shop:50}],['Pegou um atalho. Ande 3 casas.',{step:3}],['Esqueceu a carteira. Volte 2 casas.',{step:-2}],['Saudade de casa. Volte ao Início e receba a volta.',{go:0}],['Dormiu no ônibus e perde a próxima vez.',{skip:1}],['Prêmio de melhor atendimento: melhore um comércio seu de graça.',{free:1}],['Vazamento no telhado. Chame o pedreiro.',{m:-120}]];
+const din=n=>(n<0?'-':'')+'R$ '+Math.abs(n).toLocaleString('pt-BR');
+const nome=(S,p)=>S.seats[p].name,vivos=S=>S.seats.map((_,i)=>i).filter(i=>!S.out[i]),meus=(S,p)=>S.own.flatMap((o,i)=>o===p?[i]:[]);
+const grupoDe=(S,p,b)=>CASA.filter((c,i)=>c.b===b&&S.own[i]===p).length;
+const aluguel=(S,i,lv=S.lv[i],n=S.own[i]<0?1:grupoDe(S,S.own[i],CASA[i].b))=>Math.round(CASA[i].base*MULT[lv]*(n===3?2:n===2?1.5:1)/5)*5;
+const custo=(S,i)=>CASA[i].pr+CASA[i].up*S.lv[i],venda=(S,i)=>Math.floor(custo(S,i)/20)*10;
+const patrimonio=(S,p)=>S.out[p]?0:S.cash[p]+meus(S,p).reduce((a,i)=>a+custo(S,i),0)-(S.vo[p]?VOPAGA:0);
+const ranking=S=>S.seats.map((_,i)=>i).sort((a,b)=>patrimonio(S,b)-patrimonio(S,a)||a-b);
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return(t^t>>>14)>>>0}}
+function newGame(seats,v,maxR){const n=seats.length,z=x=>Array(n).fill(x),seed=rnd(2**31);return{g:'cidade',v,w:me,seats,seed,turn:0,round:1,maxR,phase:'rolar',pos:z(0),cash:seats.map((_,i)=>SALDO+i*45),own:CASA.map(()=>-1),lv:CASA.map(()=>0),vo:z(false),skip:z(0),out:z(false),dice:null,dbl:0,up:false,tn:0,pot:0,deck:shuffle(CARTA.map((_,i)=>i)),di:0,debt:null,trade:null,mv:null,msg:['A cidade abriu! '+seats[0].name+' começa.']}}
+const next=S0=>{const S=clone(S0);S.v++;S.w=me;return S};
+const podeMelhorar=(S,p)=>S.up?[]:meus(S,p).filter(i=>S.lv[i]<3&&S.cash[p]>=CASA[i].up);
+function acao(S){const p=S.turn;if(!meus(S,p).length)passar(S);else S.phase='acao'}
+function pagar(S,to,amt){const p=S.turn;if(S.cash[p]>=amt){S.cash[p]-=amt;if(to>=0)S.cash[to]+=amt;else if(to===-1)S.pot+=amt;S.debt=null;acao(S)}
+  else{S.debt={to,amt};if(!meus(S,p).length&&S.vo[p])falir(S);else S.phase='divida'}}
+function falir(S){const p=S.turn,d=S.debt;if(d&&d.to>=0)S.cash[d.to]+=S.cash[p];S.cash[p]=0;S.out[p]=true;S.debt=null;S.own.forEach((o,i)=>{if(o===p){S.own[i]=-1;S.lv[i]=0}});S.msg.push(nome(S,p)+' quebrou e saiu do jogo.');S.dbl=0;passar(S)}
+function passar(S){const p=S.turn,n=S.seats.length;S.up=false;S.tn=0;S.trade=null;if(vivos(S).length<2){S.phase='fim';return}
+  if(S.dbl===1&&!S.out[p]&&!S.skip[p]){S.dbl=2;S.phase='rolar';S.msg.push('Dados iguais: '+nome(S,p)+' joga de novo.');return}
+  S.dbl=0;let q=p;for(let k=0;k<4*n;k++){q=(q+1)%n;if(q===0){S.round++;if(S.round>S.maxR){S.round=S.maxR;S.phase='fim';return}}if(S.out[q])continue;if(S.skip[q]){S.skip[q]--;S.msg.push(nome(S,q)+' ficou sem jogar.');continue}break}
+  S.turn=q;S.phase='rolar'}
+function andar(S,n){const p=S.turn,a=S.pos[p];let b=a+n;if(b>=36){b-=36;S.cash[p]+=VOLTA;S.msg.push('Completou a volta: +'+din(VOLTA)+'.')}if(b<0)b+=36;S.pos[p]=b;chegar(S)}
+function chegar(S){const p=S.turn,i=S.pos[p],c=CASA[i],N=nome(S,p);
+  if(c.t==='x'){const o=S.own[i];if(o===p){S.msg.push(N+' visitou o próprio comércio: '+c.n+'.');return acao(S)}
+    if(o<0){S.msg.push(N+' parou em '+c.n+', que está à venda.');if(S.cash[p]>=c.pr)S.phase='comprar';else{S.msg.push('Faltou dinheiro para comprar.');acao(S)}return}
+    const r=aluguel(S,i);S.msg.push(N+' parou em '+c.n+', de '+nome(S,o)+': paga '+din(r)+'.');return pagar(S,o,r)}
+  if(c.t==='i'){S.msg.push(N+' parou no Início.');return acao(S)}
+  if(c.t==='l'){S.msg.push(N+' pagou a conta de luz: '+din(100)+' para o cofrinho da praça.');return pagar(S,-1,100)}
+  if(c.t==='p'){S.msg.push(S.pot?N+' achou o cofrinho da praça: +'+din(S.pot)+'!':N+' descansou na praça. O cofrinho está vazio.');S.cash[p]+=S.pot;S.pot=0;return acao(S)}
+  if(c.t==='f'){let t=0;for(const q of vivos(S))if(q!==p){const x=Math.min(30,S.cash[q]);S.cash[q]-=x;t+=x}S.cash[p]+=t;S.msg.push('Festa na rua! Todos dão até R$ 30: '+N+' ganhou '+din(t)+'.');return acao(S)}
+  if(c.t==='o'){S.skip[p]++;S.msg.push(N+' ficou preso nas obras e perde a próxima vez.');return acao(S)}
+  if(c.t==='c'){let k=1;while(k<36&&!(CASA[(i+k)%36].t==='x'&&S.own[(i+k)%36]<0))k++;if(k>=36){S.msg.push('Sem comércio à venda, '+N+' ficou no ponto.');return acao(S)}S.msg.push(N+' pegou carona até o próximo comércio à venda.');return andar(S,k)}
+  const [t,e]=CARTA[S.deck[S.di]];S.di=(S.di+1)%CARTA.length;S.msg.push('Surpresa para '+N+': '+t);
+  if(e.m>0){S.cash[p]+=e.m;S.msg.push('+'+din(e.m)+'.');return acao(S)}
+  if(e.m<0){S.msg.push('Paga '+din(-e.m)+'.');return pagar(S,-1,-e.m)}
+  if(e.each>0){let s=0;for(const q of vivos(S))if(q!==p){const x=Math.min(e.each,S.cash[q]);S.cash[q]-=x;s+=x}S.cash[p]+=s;S.msg.push('+'+din(s)+'.');return acao(S)}
+  if(e.each<0){let s=0;for(const q of vivos(S))if(q!==p){const x=Math.min(-e.each,S.cash[p]);S.cash[p]-=x;S.cash[q]+=x;s+=x}S.msg.push('Pagou '+din(s)+' no total.');return acao(S)}
+  if(e.shop){const k=meus(S,p).length*e.shop;S.msg.push(k?(k>0?'+':'Paga ')+din(Math.abs(k))+'.':'Como não tem comércio, nada acontece.');if(k<0)return pagar(S,-1,-k);S.cash[p]+=k;return acao(S)}
+  if(e.step)return andar(S,e.step);if(e.go===0)return andar(S,36-i);
+  if(e.skip){S.skip[p]++;return acao(S)}
+  const l=meus(S,p).filter(x=>S.lv[x]<3).sort((a,b)=>CASA[b].pr-CASA[a].pr)[0];if(l===undefined)S.msg.push('Não havia comércio para melhorar.');else{S.lv[l]++;S.msg.push(CASA[l].n+' virou '+NIVEL[S.lv[l]].toLowerCase()+'.')}acao(S)}
+function rolar(S0,a,b){const S=next(S0),p=S.turn;S.dice=[a,b];S.msg=[nome(S,p)+' tirou '+a+' + '+b+' = '+(a+b)+'.'];S.mv={p,de:S.pos[p],n:a+b};if(a===b&&!S.dbl)S.dbl=1;else if(S.dbl)S.dbl=2;andar(S,a+b);return S}
+function comprar(S0,sim){const S=next(S0),p=S.turn,i=S.pos[p];if(sim){S.cash[p]-=CASA[i].pr;S.own[i]=p;S.lv[i]=0;S.msg.push(nome(S,p)+' comprou '+CASA[i].n+' por '+din(CASA[i].pr)+'.');const n=grupoDe(S,p,CASA[i].b);if(n>1)S.msg.push(n===3?'Fechou o bairro '+BAIRRO[CASA[i].b][0]+': aluguel em dobro!':'Dois no bairro: aluguel 50% maior.')}else S.msg.push(nome(S,p)+' não quis comprar.');acao(S);return S}
+function melhorar(S0,i){const S=next(S0),p=S.turn;S.cash[p]-=CASA[i].up;S.lv[i]++;S.up=true;S.msg.push(nome(S,p)+' melhorou '+CASA[i].n+': agora é '+NIVEL[S.lv[i]].toLowerCase()+'.');return S}
+function quitar(S){if(S.debt&&S.cash[S.turn]>=S.debt.amt){const d=S.debt;S.msg.push('Conta paga.');pagar(S,d.to,d.amt)}else if(S.debt&&!meus(S,S.turn).length&&S.vo[S.turn])falir(S)}
+function vender(S0,i){const S=next(S0),p=S.turn,x=venda(S,i);S.cash[p]+=x;S.own[i]=-1;S.lv[i]=0;S.msg.push(nome(S,p)+' vendeu '+CASA[i].n+' para o banco por '+din(x)+'.');quitar(S);return S}
+function ajuda(S0){const S=next(S0),p=S.turn;S.vo[p]=true;S.cash[p]+=VO;S.msg.push('A vó ajudou '+nome(S,p)+' com '+din(VO)+'. No fim, devolve '+din(VOPAGA)+'.');quitar(S);return S}
+function encerrar(S0){const S=next(S0);passar(S);return S}
+const trocaOk=(S,t)=>{const p=S.turn,q=t.to;return Number.isInteger(q)&&q!==p&&!!S.seats[q]&&!S.out[q]&&(t.give===-1||S.own[t.give]===p)&&(t.get===-1||S.own[t.get]===q)&&[t.gm,t.tm].every(x=>Number.isInteger(x)&&x>=0)&&S.cash[p]>=t.gm&&S.cash[q]>=t.tm&&(t.give>=0||t.gm>0)&&(t.get>=0||t.tm>0)&&(t.give>=0||t.get>=0)};
+const lado=(i,m)=>[i>=0?CASA[i].n:'',m?din(m):''].filter(Boolean).join(' + ');
+function propor(S0,t){const S=next(S0);S.trade={...t,back:S.phase};S.phase='troca';S.tn++;S.msg=[nome(S,S.turn)+' oferece '+lado(t.give,t.gm)+' por '+lado(t.get,t.tm)+' de '+nome(S,t.to)+'.'];return S}
+function responder(S0,sim){const S=next(S0),t=S.trade,p=S.turn;S.phase=t.back;S.trade=null;if(sim&&trocaOk(S,t)){S.cash[p]+=t.tm-t.gm;S.cash[t.to]+=t.gm-t.tm;if(t.give>=0)S.own[t.give]=t.to;if(t.get>=0)S.own[t.get]=p;S.msg.push('Negócio fechado!')}else S.msg.push(nome(S,t.to)+' não aceitou.');return S}
+const ator=S=>S.phase==='fim'?-1:S.phase==='troca'?S.trade.to:S.turn;
+const isAuto=S=>S.phase!=='fim'&&S.seats[ator(S)].bot;
+/* quanto um comércio vale para alguém: conta o bairro que ele fecha */
+const vale=(S,p,i)=>{const n=grupoDe(S,p,CASA[i].b)-(S.own[i]===p?1:0);return custo(S,i)*(n===2?1.7:n===1?1.25:1)};
+function auto(S,force){if(S.phase==='fim'||(!isAuto(S)&&!force))return null;const R=rng(S.seed^Math.imul(S.v,2654435761)),p=S.turn,cx=S.cash[p];
+  if(S.phase==='rolar')return rolar(S,R()%6+1,R()%6+1);
+  if(S.phase==='comprar'){const c=CASA[S.pos[p]],n=grupoDe(S,p,c.b);return comprar(S,cx-c.pr>=(n===2?0:n?80:140))}
+  if(S.phase==='divida'){if(!S.vo[p])return ajuda(S);const l=meus(S,p).sort((a,b)=>vale(S,p,a)-vale(S,p,b));return vender(S,l.find(i=>cx+venda(S,i)>=S.debt.amt)??l[l.length-1])}
+  if(S.phase==='troca'){const t=S.trade,q=t.to;let g=t.tm,r=t.gm;if(t.get>=0){g+=vale(S,q,t.get);if(grupoDe(S,p,CASA[t.get].b)===2)g+=CASA[t.get].pr*.5}if(t.give>=0)r+=vale(S,q,t.give);return responder(S,r>=g*1.08)}
+  const u=podeMelhorar(S,p).filter(i=>cx-CASA[i].up>=220).sort((a,b)=>aluguel(S,b)/CASA[b].up-aluguel(S,a)/CASA[a].up);if(u.length)return melhorar(S,u[0]);
+  if(!force&&!S.tn&&R()%100<35){for(let b=0;b<8;b++)if(grupoDe(S,p,b)===2){const i=CASA.findIndex((c,i)=>c.b===b&&S.own[i]!==p),q=S.own[i];if(q>=0){const m=Math.ceil(custo(S,i)*1.8/10)*10,t={to:q,give:-1,get:i,gm:m,tm:0};if(cx-m>=100&&trocaOk(S,t))return propor(S,t)}}}
+  return encerrar(S)}
+function valid(S){try{const n=S.seats.length,I=Number.isInteger,q=x=>I(x)&&x>=0&&x<n,L=(a,k,f)=>Array.isArray(a)&&a.length===k&&a.every(f),d=x=>I(x)&&x>=0&&x<1e7,cs=x=>I(x)&&x>=-1&&x<36;
+  return S.g==='cidade'&&I(S.v)&&S.v<1e9&&typeof S.w==='string'&&n>1&&n<11&&S.seats.every(s=>s&&typeof s.name==='string'&&s.name.length<20)&&I(S.seed)&&q(S.turn)&&I(S.round)&&I(S.maxR)&&S.maxR<100&&['rolar','comprar','acao','divida','troca','fim'].includes(S.phase)&&L(S.pos,n,x=>I(x)&&x>=0&&x<36)&&L(S.cash,n,d)&&L(S.own,36,x=>x===-1||q(x))&&S.own.every((o,i)=>o<0||CASA[i].t==='x')&&L(S.lv,36,x=>[0,1,2,3].includes(x))&&L(S.skip,n,d)&&L(S.out,n,x=>typeof x==='boolean')&&L(S.vo,n,x=>typeof x==='boolean')&&d(S.pot)&&L(S.deck,CARTA.length,x=>!!CARTA[x])&&!!CARTA[S.di]&&(!S.dice||L(S.dice,2,x=>I(x)&&x>0&&x<7))&&Array.isArray(S.msg)&&S.msg.length<60&&S.msg.every(x=>typeof x==='string'&&x.length<300)&&(S.phase!=='divida'||(S.debt&&d(S.debt.amt)&&I(S.debt.to)&&S.debt.to>=-1&&S.debt.to<n))&&(S.phase!=='comprar'||CASA[S.pos[S.turn]].t==='x')&&(S.phase!=='troca'||(q(S.trade.to)&&cs(S.trade.give)&&cs(S.trade.get)&&d(S.trade.gm)&&d(S.trade.tm)&&['rolar','acao'].includes(S.trade.back)))&&(!S.mv||(q(S.mv.p)&&I(S.mv.de)&&S.mv.de>=0&&S.mv.de<36&&I(S.mv.n)&&S.mv.n>0&&S.mv.n<13))}catch{return false}}
+
+
+/* ---------- desenho ---------- */
+const AV=['🐶','🐱','🦁','🐸','🐷','🐔','🦊','🐼','🐢','🦄'];
+const PT=(()=>{const p=[];for(let c=0;c<6;c++)p.push([c,0]);for(let r=1;r<6;r++){if(r%2)for(let c=5;c>0;c--)p.push([c,r]);else for(let c=1;c<6;c++)p.push([c,r])}for(let r=5;r>0;r--)p.push([0,r]);return p.map(([c,r])=>[(c+.5)*100/6,(r+.5)*100/6])})();
+$('mapa').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="${PT.join(' ')}" fill="none" stroke="#33404d" stroke-width="10" stroke-linejoin="round"/><polygon points="${PT.join(' ')}" fill="none" stroke="#ffd94a" stroke-width=".7" stroke-dasharray="1.6 1.3"/></svg>`
+ +CASA.map((c,i)=>`<button class="c ${c.t==='x'?'':'e'}" id="c${i}" data-i="${i}" style="left:${PT[i][0]}%;top:${PT[i][1]}%" aria-label="${c.n}">${c.t==='x'?`<u style="background:${BAIRRO[c.b][1]}"></u>`:''}<em>${c.e}</em>${c.t==='x'?'<small></small>':''}</button>`).join('')+'<div id="pes"></div>';
+$('hero').innerHTML='<rect y="138" width="360" height="32" fill="#33404d"/><path d="M0 154H360" stroke="#ffd94a" stroke-width="3" stroke-dasharray="16 12"/>'+[['#e0559a',14,74,'🧸'],['#ff7417',92,96,'🍕'],['#17938d',170,66,'☕'],['#7a4fd0',248,88,'🎬']].map(([k,x,h,e])=>`<rect x="${x}" y="${138-h}" width="70" height="${h}" fill="#fff"/><path d="M${x-5} ${138-h}h80l-6 20h-68z" fill="${k}"/><text x="${x+35}" y="${138-h/2+20}" font-size="${h>80?38:30}" text-anchor="middle">${e}</text>`).join('')+'<text x="325" y="162" font-size="30">🐶</text>';
+const dado=n=>`<svg viewBox="0 0 30 30" role="img" aria-label="${n}"><rect x="1" y="1" width="28" height="28" rx="6" fill="#ff7417"/>${{1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,1],[-1,1],[1,-1]],5:[[-1,-1],[1,1],[-1,1],[1,-1],[0,0]],6:[[-1,-1],[1,1],[-1,1],[1,-1],[-1,0],[1,0]]}[n].map(([a,b])=>`<circle cx="${15+a*7}" cy="${15+b*7}" r="2.7" fill="#2a0f00"/>`).join('')}</svg>`;
+
+/* ---------- rede ---------- */
+let S=null,net=null,room='',players={},local=false,host=false,order=[],timer=0,slow=0,lastFix=0,sent='',renome=false,vez='',gone={},watch=false,robos=0,maxR=12,vis=[],passo=0,fimv=-1;
+const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});
+async function webNet(code,h){
+  if(!window.mqtt)try{await script('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js')}catch{try{await script('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js')}catch{throw Error('Sem internet. Verifique a conexão e tente de novo.')}}
+  const base='cidadefamilia-br/'+code+'/',mine={};
+  const cs=(window.DOMINO_BROKERS||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']).map(u=>{
+    const c=mqtt.connect(u,{clientId:'cid'+rid(12),keepalive:25,reconnectPeriod:2000,connectTimeout:8000});
+    const st=()=>h.status(cs.some(x=>x.connected));
+    c.on('connect',()=>{c.subscribe(base+'#',()=>{for(const k in mine)if(k!=='s')c.publish(base+k,mine[k],{retain:true});setTimeout(()=>{if(S&&!local&&room===code)c.publish(base+'s',JSON.stringify(S),{retain:true})},1500)});st()});
+    c.on('close',st);c.on('error',()=>{});
+    c.on('message',(t,m)=>{try{const k=t.slice(base.length),o=JSON.parse(m.toString());k==='s'?h.state(o):k.startsWith('p/')&&h.player(k.slice(2),o)}catch{}});return c});
+  const pub=(k,o)=>{mine[k]=JSON.stringify(o);cs.forEach(c=>c.connected&&c.publish(base+k,mine[k],{retain:true}))};
+  return{state:o=>pub('s',o),player(o){pub('p/'+me,o)},remove(id,n){pub('p/'+id,{out:1,n})},wake(){cs.forEach(c=>c.connected&&c.stream.destroy())},close(){cs.forEach(c=>c.end(!c.connected))}}}
+
+
+/* ---------- estado ---------- */
+let ac=null,ouvi=-1;
+addEventListener('pointerdown',()=>{try{ac||=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}});
+const tom=(f,q,d,v,t='sine')=>{if(ac?.state!=='running')return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+q;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+
+let on=false;
+function commit(N){if(!local&&!on){if(S){render();$('st').textContent='Sem conexão. Espere voltar para jogar.'}else $('hint').textContent='Sem conexão. Espere voltar para começar.';return}
+  S=N;fecha();if(local)store.set('local',S);else net?.state(N);changed()}
+function receive(N){if(local||!valid(N))return;
+  if(!S||N.v>S.v||(N.v===S.v&&N.w>S.w)){S=N;changed();const m=seat();if(renome&&m>=0){renome=false;if(S.seats[m].name!==myName()){const X=next(S);X.seats[m].name=myName();commit(X)}}}
+  else if((N.v<S.v||(N.v===S.v&&N.w<S.w))&&Date.now()-lastFix>1000){lastFix=Date.now();net?.state(S)}}
+const seat=()=>S.seats.findIndex(s=>s.id===me);
+function changed(){clearTimeout(timer);clearTimeout(slow);const m=local?0:seat(),v=S.v,a=ator(S),anda=passos();
+  if(isAuto(S)&&(local||m>=0)){const vez=local?0:S.seats.filter((s,i)=>!s.bot&&i<m).length;timer=setTimeout(()=>{if(S&&S.v===v)commit(auto(S))},({rolar:900,comprar:1500,acao:1500,divida:1800,troca:2200}[S.phase])+anda*170+vez*700)}
+  else if(!local&&m>=0&&S.phase!=='fim'&&a!==m)slow=setTimeout(()=>{if(S&&S.v===v){$('side').innerHTML='<button id="forca">Demorou? Robô joga por '+esc(S.seats[a].name)+'</button><button id="fica">Deixar o robô no lugar</button>';$('fica').onclick=()=>{if(S.v===v)commit(viraRobo(a))};$('forca').onclick=()=>{if(S.v===v)commit(auto(S,true))}}},40000);
+  if(ouvi!==v){ouvi=v;if(S.phase!=='fim'&&(local?!S.seats[a].bot:a===m)&&(S.phase==='rolar'||S.phase==='troca')){tom(880,.1,.25,.15);if(!local)try{navigator.vibrate?.(S.phase==='troca'?[120,80,120]:80)}catch{}}}
+  show('game');render()}
+function show(id){for(const x of['home','lobby','game'])$(x).hidden=x!==id;if(id!=='game')fecha()}
+/* o peão anda casa por casa; os botões só aparecem quando ele chega */
+function passos(){if(vis.length!==S.pos.length)vis=S.pos.slice();let mx=0;S.pos.forEach((q,p)=>{let d=(q-vis[p]+36)%36;if(d>18&&!(S.mv?.p===p&&d<30))d=0;mx=Math.max(mx,d)});return mx}
+function anima(){clearTimeout(passo);let falta=0;S.pos.forEach((q,p)=>{const d=(q-vis[p]+36)%36;if(!d)return;if(d>29||(d>18&&S.mv?.p!==p)){vis[p]=q;return}vis[p]=(vis[p]+1)%36;if(vis[p]!==q)falta=1;tom(300+vis[p]*8,0,.05,.12,'triangle')});pes();if(falta)passo=setTimeout(anima,170);else render(true)}
+function pes(){const jun={};$('pes').innerHTML=vis.map((c,p)=>{if(S.out[p])return'';const k=(jun[c]=(jun[c]||0)+1)-1,t=S.turn===p&&S.phase!=='fim',n=vis.filter((x,q)=>x===c&&!S.out[q]).length,[x,y]=PT[c],w=Math.min(n,5);
+  return`<div class="pe ${t?'t':''}" style="left:${x+(n===1?0:(k%5-(w-1)/2)*(n>3?2.9:4))}%;top:${y+(n>5?(k>4?6.2:2):4.4)}%">${AV[p]}</div>`}).join('')}
+const mapaPronto=$('pes');mapaPronto.style.cssText='position:absolute;inset:0;pointer-events:none';
+function render(parado){const N=S.seats.length,m=local?ator(S):seat(),a=ator(S),meu=a>=0&&a===m&&!S.seats[a].bot,p=S.turn,cs=S.pos[p],andando=!parado&&vis.some((x,i)=>x!==S.pos[i]);
+  $('rod').textContent='Rodada '+S.round+' de '+S.maxR+(S.pot?' · Cofrinho '+din(S.pot):'');$('bm').hidden=m<0&&!local;
+  $('jog').innerHTML=S.seats.map((s,i)=>`<button data-p="${i}" class="${S.phase!=='fim'&&p===i?'t':''} ${S.out[i]?'x':''} ${!local&&i===m?'eu':''}"><span>${esc(!local&&i===m?'Você':s.name)}</span><span><i>${AV[i]}</i>${S.cash[i].toLocaleString('pt-BR')}</span></button>`).join('');
+  CASA.forEach((c,i)=>{const e=$('c'+i),o=S.own[i];e.classList.toggle('aq',!andando&&i===cs&&S.phase!=='fim');if(c.t!=='x')return;e.classList.toggle('d',o>=0);const h=o<0?c.pr+'':`${AV[o]}${S.lv[i]?'★'.repeat(S.lv[i]):''}`,q=e.lastElementChild;if(q.textContent!==h){q.className=o<0?'':'do';q.innerHTML=o<0?h:`${AV[o]}<s>${'★'.repeat(S.lv[i])}</s>`}});
+  if(andando){$('st').innerHTML=(S.dice?`<div class="dd">${S.dice.map(dado).join('')}</div>`:'')+`<div>${esc(S.msg[0]||'')}</div>`;$('side').innerHTML='';clearTimeout(passo);passo=setTimeout(anima,60);return}
+  if(!parado)pes();
+  const tx=S.msg.slice(-5).map(esc).join(' '),quem=a<0?'':meu?(local?AV[a]+' '+esc(S.seats[a].name)+', sua vez!':'Sua vez!'):'Esperando '+esc(S.seats[a].name)+'.';
+  const ped=!meu?quem:S.phase==='comprar'?'Quer comprar '+CASA[cs].n+'?':S.phase==='divida'?'Faltam '+din(S.debt.amt-S.cash[p])+' para pagar '+din(S.debt.amt)+'.':S.phase==='troca'?'Aceita a troca?':S.phase==='acao'?'Quer melhorar ou trocar antes de passar?':quem;
+  $('st').innerHTML=(S.dice&&S.phase!=='rolar'&&S.phase!=='troca'?`<div class="dd">${S.dice.map(dado).join('')}</div>`:'')+`<div>${tx} <strong>${ped}</strong></div>`;$('st').scrollTop=1e4;
+  const sd=$('side');sd.innerHTML='';const bt=(id,t,c,f)=>{const b=document.createElement('button');b.id=id;b.textContent=t;b.className=c;b.onclick=f;sd.append(b)},ja=f=>()=>{for(const b of sd.children)b.disabled=true;f()};
+  if(meu){const tem=meus(S,p).length;
+    if(S.phase==='rolar')bt('bR','Jogar os dados','go',ja(()=>commit(rolar(S,rnd(6)+1,rnd(6)+1))));
+    if(S.phase==='comprar'){bt('bC','Comprar por '+din(CASA[cs].pr),'go',ja(()=>commit(comprar(S,true))));bt('bN','Não comprar','',ja(()=>commit(comprar(S,false))))}
+    if(S.phase==='acao')bt('bE',S.dbl===1&&!S.skip[p]?'Jogar de novo':'Passar a vez','go',ja(()=>commit(encerrar(S))));
+    if(S.phase==='acao'&&podeMelhorar(S,p).length)bt('bM','Melhorar','',()=>lista(p));
+    if((S.phase==='acao'||S.phase==='rolar')&&S.tn<3&&S.seats.some((_,q)=>q!==p&&!S.out[q])&&S.own.some(o=>o>=0))bt('bT','Trocar','',()=>formTroca());
+    if(S.phase==='divida'){if(!S.vo[p])bt('bV','Ajuda da vó: +'+din(VO),'go',ja(()=>commit(ajuda(S))));if(tem)bt('bD','Vender comércio','',()=>lista(p))}
+    if(S.phase==='troca'){bt('bS','Aceitar','go',ja(()=>commit(responder(S,true))));bt('bX','Recusar','',ja(()=>commit(responder(S,false))))}}
+  if(!local&&seat()<0&&!watch)return lugares();
+  if(S.phase==='fim'&&fimv!==S.v){fimv=S.v;placar()}
+  if(S.phase==='fim'){bt('bP','Ver resultado','go',placar)}
+}
+/* ---------- janelas ---------- */
+function fecha(){$('ov').hidden=true;$('ov').onclick=null}
+function janela(h){const o=$('ov');o.hidden=false;o.innerHTML='<div>'+h+'</div>';o.scrollTop=0;o.onclick=null;o.querySelectorAll('.fx').forEach(b=>b.onclick=fecha)}
+const FX='<button class="fx dk">Fechar</button>';
+function ficha(i){const c=CASA[i];if(c.t!=='x'){const d={i:'Passou ou parou aqui: receba R$ 200.',s:'Tire uma carta de surpresa. Pode ser boa ou ruim.',l:'Pague R$ 100. O dinheiro vai para o cofrinho da praça.',p:'Leve todo o dinheiro do cofrinho. Agora tem '+din(S.pot)+'.',c:'Vá direto ao próximo comércio à venda.',f:'Cada jogador dá até R$ 30 a quem parou aqui.',o:'Você perde a próxima vez.'}[c.t];return janela(`<h2>${c.e} ${c.n}</h2><p>${d}</p>${FX}`)}
+  const o=S.own[i],n=o<0?1:grupoDe(S,o,c.b);
+  janela(`<h2>${c.e} ${c.n}</h2><p>Bairro ${BAIRRO[c.b][0]}. ${o<0?'À venda por '+din(c.pr)+'.':'Dono: '+AV[o]+' '+esc(S.seats[o].name)+'.'}</p><table class="tb">${NIVEL.map((x,k)=>`<tr class="${o>=0&&S.lv[i]===k?'aq':''}"><td>${x}</td><td>Aluguel ${din(aluguel(S,i,k,n))}</td></tr>`).join('')}<tr><td>Cada melhoria</td><td>${din(c.up)}</td></tr></table><p>${n===3?'Bairro fechado: o aluguel já está em dobro.':n===2?'Dois no bairro: o aluguel já está 50% maior.':'Com 2 no bairro, o aluguel sobe 50%. Com os 3, dobra.'}</p>${FX}`)}
+function lista(q){const l=meus(S,q),dono=q===S.turn&&ator(S)===q&&(local||q===seat())&&!S.seats[q].bot,mel=dono&&S.phase==='acao'?podeMelhorar(S,q):[],ven=dono&&['acao','divida','rolar'].includes(S.phase);
+  janela(`<h2>${AV[q]} ${esc(S.seats[q].name)}</h2><p>Dinheiro ${din(S.cash[q])}. Patrimônio ${din(patrimonio(S,q))}.${S.vo[q]?' Deve '+din(VOPAGA)+' à vó.':''}</p>${l.length?'':'<p>Ainda não tem comércio.</p>'}${l.map(i=>{const c=CASA[i];return`<div class="li" style="--k:${BAIRRO[c.b][1]}"><i>${c.e}</i><div><b>${c.n}</b><br>${NIVEL[S.lv[i]]}</div><div>Aluguel<br><b>${din(aluguel(S,i))}</b></div>${ven?`<div class="bt">${mel.includes(i)?`<button data-m="${i}">Melhorar: ${din(c.up)}</button>`:''}<button data-v="${i}">Vender: ${din(venda(S,i))}</button></div>`:''}</div>`}).join('')}${FX}`);
+  const v=S.v;$('ov').onclick=e=>{const b=e.target.closest('button');if(!b||S.v!==v)return;if(b.dataset.m)commit(melhorar(S,+b.dataset.m));else if(b.dataset.v){if(b.dataset.ok)commit(vender(S,+b.dataset.v));else{b.dataset.ok=1;b.textContent='Vender mesmo?'}}}}
+function formTroca(){const p=S.turn,v=S.v,op=l=>'<option value="-1">Nenhum comércio</option>'+l.map(i=>`<option value="${i}">${CASA[i].e} ${CASA[i].n} (${BAIRRO[CASA[i].b][0]}, ${din(custo(S,i))})</option>`).join(''),qs=S.seats.map((_,i)=>i).filter(i=>i!==p&&!S.out[i]);
+  janela(`<h2>Propor troca</h2><label for="tq">Com quem</label><select id="tq">${qs.map(q=>`<option value="${q}">${AV[q]} ${esc(S.seats[q].name)}: ${din(S.cash[q])}, ${meus(S,q).length} comércios</option>`).join('')}</select><label for="tg">Você dá</label><select id="tg">${op(meus(S,p))}</select><label for="tgm">e mais em dinheiro (você tem ${din(S.cash[p])})</label><input id="tgm" type="number" inputmode="numeric" min="0" step="10" placeholder="0"><label for="tr">Você recebe</label><select id="tr"></select><label for="ttm">e mais em dinheiro</label><input id="ttm" type="number" inputmode="numeric" min="0" step="10" placeholder="0"><p id="te" role="status"></p><button id="tv" class="go">Enviar proposta</button>${FX}`);
+  const troca=()=>$('tr').innerHTML=op(meus(S,+$('tq').value));$('tq').value=qs.find(q=>meus(S,q).length)??qs[0];troca();$('tq').onchange=troca;
+  $('tv').onclick=()=>{if(S.v!==v)return fecha();const n=x=>Math.max(0,Math.floor(+$(x).value||0)),t={to:+$('tq').value,give:+$('tg').value,get:+$('tr').value,gm:n('tgm'),tm:n('ttm')};if(trocaOk(S,t))commit(propor(S,t));else $('te').textContent=t.gm>S.cash[p]?'Você não tem esse dinheiro.':t.tm>S.cash[t.to]?S.seats[t.to].name+' não tem esse dinheiro.':'Escolha o que cada um dá. Pelo menos um lado precisa ter comércio.'}}
+function placar(){const r=ranking(S);janela(`<h2>🏆 ${esc(S.seats[r[0]].name)} venceu!</h2><table class="tb">${r.map((q,k)=>`<tr class="${!local&&q===seat()?'aq':''}"><td>${k+1}º ${AV[q]} ${esc(S.seats[q].name)}</td><td>${S.out[q]?'Quebrou':din(patrimonio(S,q))}</td></tr>`).join('')}</table><p>Conta o dinheiro, o que foi investido nos comércios e o desconto da ajuda da vó.</p>${local||seat()>=0?'<button id="nova" class="go">Nova partida</button>':''}<button class="fx dk">Ver a cidade</button>`);
+  if($('nova'))$('nova').onclick=()=>{vis=[];commit(newGame(S.seats,S.v+1,S.maxR))}}
+function lugares(){janela(`<h2>O jogo já começou</h2><p>${esc(myName())}, toque no lugar que você vai ocupar.</p>${S.seats.map((s,i)=>S.out[i]?'':`<button data-i="${i}">${AV[i]} ${s.bot?'Entrar no lugar do robô':esc(s.name)+' está jogando'}</button>`).join('')}<button id="ver" class="dk">Só assistir</button>`);$('ver').onclick=()=>{watch=true;fecha();render()};
+  $('ov').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||local||seat()>=0)return;const i=+b.dataset.i;if(!S.seats[i].bot&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Tirar '+S.seats[i].name+' e entrar?';return}const X=next(S);X.seats[i]={id:me,name:myName()||'Jogador',bot:false};renome=false;commit(X)}}
+$('mapa').onclick=e=>{const b=e.target.closest('.c');if(b&&S)ficha(+b.dataset.i)};
+$('jog').onclick=e=>{const b=e.target.closest('button');if(b&&S)lista(+b.dataset.p)};
+$('bm').onclick=()=>{const m=local?(S.phase==='fim'?S.turn:S.turn):seat();if(m>=0)lista(m)};
+
+/* ---------- sala ---------- */
+const myName=()=>$('nome').value.trim().slice(0,12),BOTS=['Robô Zé','Robô Bia','Robô Tião','Robô Nena','Robô Juca','Robô Nino','Robô Duda','Robô Lico','Robô Mel','Robô Ivo'];
+const nomesLocais=()=>[1,2,3,4,5,6,7,8,9,10].map(i=>$('n'+i)?.value.trim()).filter(Boolean);
+function lobby(){show('lobby');const boss=local||host;$('online').hidden=local;$('names').hidden=!local;$('code').textContent=room;
+  if(!local){const ids=Object.keys(players).sort((a,b)=>players[a].at-players[b].at||(a<b?-1:1)),hs=ids.find(i=>players[i].ord);if(!host&&hs){robos=players[hs].robos;maxR=players[hs].maxR}order=(host?order:hs?players[hs].ord:[]).filter(i=>players[i]);for(const i of ids)if(!order.includes(i))order.push(i);
+    if(host&&net&&players[me]){const k=robos+'.'+maxR+order;if(k!==sent){sent=k;net.player({n:vez,name:players[me].name,at:players[me].at,ord:order.slice(0,12),robos,maxR})}}
+    $('seats').innerHTML=order.map((id,i)=>`<div class="seat"><span>${AV[i]||'👀'}</span><b>${esc(players[id].name)}${i>9?' (assiste)':''}</b>${host&&id!==me?`<button data-x="${id}">Tirar</button>`:''}</div>`).join('');
+    robos=Math.min(robos,Math.max(0,10-order.length));$('hint').textContent=boss?(order.length+robos<2?'Espere mais alguém entrar ou coloque um robô.':Math.min(10,order.length)+robos+' jogadores no total.'):'Aguarde: quem criou a sala começa o jogo.'}
+  else{$('seats').innerHTML='';$('hint').textContent='Escreva os nomes de quem vai jogar. Para jogar sozinho, escreva só o seu e coloque robôs.'}
+  $('rn').textContent=robos;$('rm').disabled=$('rp').disabled=!boss;for(const k of[8,12,18]){$('d'+k).className=maxR===k?'on':'';$('d'+k).disabled=!boss}$('start').hidden=!boss}
+$('seats').onclick=e=>{const id=e.target.dataset.x;if(!id||!players[id])return;net.remove(id,players[id].n);gone[players[id].n]=1;delete players[id];lobby()};
+$('rm').onclick=()=>{robos=Math.max(0,robos-1);lobby()};$('rp').onclick=()=>{robos=Math.min(9,10-(local?Math.max(1,nomesLocais().length):order.length),robos+1);robos=Math.max(0,robos);lobby()};
+for(const k of[8,12,18])$('d'+k).onclick=()=>{maxR=k;lobby()};
+async function join(code,create){
+  const n=myName();if(!n){$('msg').textContent='Escreva seu nome primeiro.';$('nome').focus();return}
+  if(!/^[A-Z0-9]{6}$/.test(code)){$('msg').textContent='O código tem 6 letras ou números.';return}
+  $('msg').textContent='Conectando…';$('criar').disabled=$('entrar').disabled=true;
+  local=false;S=null;players={};order=[];sent='';renome=true;watch=false;on=false;vez=rid(8);room=code;host=create||store.get('host')===code;
+  const live=f=>(...a)=>{if(room===code&&!local)f(...a)};
+  try{
+    net=await webNet(code,{state:live(receive),
+      player:live((id,p)=>{if(p?.out){const n=String(p.n);gone[n]=1;if(id===me){if(n===vez&&players[me]&&!S){leave();$('msg').textContent='Você saiu da sala. Para voltar, escreva seu nome e entre de novo.'}}else if(players[id]?.n===n){const era=players[id].ord;delete players[id];if(era&&!S&&Object.keys(players).sort((a,b)=>players[a].at-players[b].at||(a<b?-1:1))[0]===me){host=true;store.set('host',room)}if(!S)lobby()}return}
+        if(!/^[A-Z0-9]{10}$/.test(id)||typeof p?.name!=='string'||gone[p.n]||(id===me&&p.n!==vez))return;players[id]={n:String(p.n),name:p.name.slice(0,12),at:+p.at||0};
+        if(Array.isArray(p.ord)){players[id].ord=p.ord.filter(x=>typeof x==='string').slice(0,12);players[id].robos=Math.min(9,Math.max(0,p.robos|0));players[id].maxR=[8,12,18].includes(p.maxR)?p.maxR:12}if(!S)lobby()}),
+      status:live(ok=>{$('net').textContent=ok?'Conectado':'Conectando…';if(ok===on)return;on=ok;if(S){if(ok)changed();else $('st').textContent='Sem conexão, tentando de novo…'}})});
+    const at=store.get('at-'+code)||Date.now();store.set('at-'+code,at);
+    net.player({name:n,at,n:vez});players[me]={name:n,at,n:vez};if(create)store.set('host',code);try{sessionStorage.setItem('cidade-aba',JSON.stringify({code,nome:n}))}catch{}
+    try{location.hash=code}catch{}
+    $('msg').textContent='';if(!S)lobby();try{await navigator.wakeLock?.request('screen')}catch{}
+  }catch(e){net?.close();net=null;room='';$('msg').textContent=e.message;show('home')}
+  $('criar').disabled=$('entrar').disabled=false}
+
+$('criar').onclick=()=>join(rid(6),true);
+$('entrar').onclick=()=>join($('cod').value.trim().toUpperCase(),false);
+$('local').onclick=()=>{const s=store.get('local');local=host=true;S=null;robos=robos||3;
+  $('names').innerHTML=(s&&valid(s)&&s.phase!=='fim'?'<button id="cont" class="dk" style="width:100%;margin-bottom:12px">Continuar a partida salva</button>':'')+[1,2,3,4,5,6,7,8,9,10].map(i=>`<input id="n${i}" maxlength="12" autocomplete="off" placeholder="${AV[i-1]} Jogador ${i}" aria-label="Nome do jogador ${i}" style="margin-bottom:6px">`).join('');
+  $('n1').value=myName();if($('cont'))$('cont').onclick=()=>{S=s;vis=[];changed()};lobby()};
+$('start').onclick=()=>{let b=0;const bot=()=>({id:'',name:BOTS[b++],bot:true});let seats=local?nomesLocais().map((n,i)=>({id:'L'+i,name:n,bot:false})):order.slice(0,10).map(id=>({id,name:players[id].name,bot:false}));
+  if(!seats.length){$('hint').textContent='Escreva pelo menos um nome.';return}while(b<robos&&seats.length<10)seats.push(bot());if(seats.length<2){$('hint').textContent='Precisa de pelo menos 2 jogadores. Coloque um robô.';return}
+  vis=[];fimv=-1;acesa();commit(newGame(seats,1,maxR))};
+let hid=0;const acesa=()=>{try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}if(!S&&!room)return;acesa();if(Date.now()-hid>5000)net?.wake?.()});
+const invite=()=>'Vem jogar Cidade em família! '+(/^http/.test(location.protocol)?location.href.split('#')[0]+'#'+room+' ':'')+'Código da sala: '+room;
+$('zap').onclick=()=>{const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(invite());a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite());$('copy').textContent='Copiado'}catch{$('copy').textContent='Código: '+room}setTimeout(()=>$('copy').textContent='Copiar convite',2500)};
+
+const viraRobo=i=>{const X=next(S),u=X.seats.map(x=>x.name);X.seats[i]={id:'',name:BOTS.find(n=>!u.includes(n))||'Robô',bot:true};return X};
+function leave(){if(!local&&on&&S&&net&&seat()>=0&&S.phase!=='fim')net.state(viraRobo(seat()));if(host&&!local)store.set('host',null);clearTimeout(timer);clearTimeout(slow);clearTimeout(passo);if(!local&&room)net?.remove(me,vez);net?.close();net=null;S=null;vis=[];room='';local=false;try{sessionStorage.removeItem('cidade-aba')}catch{}$('nome').value='';try{location.hash=''}catch{}show('home')}
+$('sair1').onclick=leave;
+$('sair2').onclick=()=>{const b=$('sair2');if(b.dataset.c){delete b.dataset.c;b.textContent='Sair';leave()}else{b.dataset.c=1;b.textContent='Sair mesmo?';setTimeout(()=>{delete b.dataset.c;b.textContent='Sair'},3000)}};
+let tab=null;try{tab=JSON.parse(sessionStorage.getItem('cidade-aba'))}catch{}
+{const h=location.hash.slice(1).toUpperCase(),ok=/^[A-Z0-9]{6}$/.test(h);
+ if(ok){$('cod').value=h;$('msg').textContent='Escreva seu nome e toque em Entrar na sala.'}
+ const c=ok?h:tab?.code;if(c&&c===tab?.code&&tab.nome){$('nome').value=tab.nome;join(c,false)}}
+}</script></body></html>
